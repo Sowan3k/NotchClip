@@ -13,3 +13,4 @@ RESUME-NOTES.md
 .DS_Store
 *.apk
 *.aab
+!download/NotchClip.apk
