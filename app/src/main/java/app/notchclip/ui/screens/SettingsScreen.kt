@@ -1,0 +1,329 @@
+package app.notchclip.ui.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.notchclip.BuildConfig
+import app.notchclip.core.Accuracy
+import app.notchclip.core.AppSettings
+import app.notchclip.core.CapsuleAlign
+import app.notchclip.core.EdgeSide
+import app.notchclip.core.MicSource
+import app.notchclip.core.ThemeMode
+import app.notchclip.shake.ShakeSensor
+import app.notchclip.ui.Navigator
+import app.notchclip.ui.Route
+import app.notchclip.ui.SystemAccess
+import app.notchclip.ui.components.Chevron
+import app.notchclip.ui.components.ConfirmDialog
+import app.notchclip.ui.components.Hairline
+import app.notchclip.ui.components.ListRow
+import app.notchclip.ui.components.NcIcons
+import app.notchclip.ui.components.NcSlider
+import app.notchclip.ui.components.Panel
+import app.notchclip.ui.components.SectionLabel
+import app.notchclip.ui.components.Segmented
+import app.notchclip.ui.components.SwitchRow
+import app.notchclip.ui.components.TextAction
+import app.notchclip.ui.components.ThinProgress
+import app.notchclip.ui.components.TopBar
+import app.notchclip.ui.components.ValueText
+import app.notchclip.ui.components.rememberGraph
+import app.notchclip.ui.theme.Nc
+import app.notchclip.ui.theme.Space
+import kotlinx.coroutines.launch
+
+enum class SettingsSection(val title: String) {
+    SHORTCUTS("Shortcuts"),
+    CAPSULE("Notch capsule"),
+    TRANSCRIPTION("Transcription"),
+    HISTORY("History & privacy"),
+    RELIABILITY("Reliability"),
+    APPEARANCE("Appearance"),
+    ABOUT("About"),
+}
+
+@Composable
+fun SettingsScreen(nav: Navigator) {
+    val graph = rememberGraph()
+    val s by graph.settings.settings.collectAsStateWithLifecycle()
+    val active by graph.models.active.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        TopBar("Settings", onBack = { nav.pop() })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            fun go(x: SettingsSection) = nav.push(Route.Section(x))
+            ListRow("Speech model", subtitle = active?.title ?: "Not installed", icon = NcIcons.Download, onClick = { nav.push(Route.Models) }) { Chevron() }
+            ListRow("Shortcuts", subtitle = shortcutSummary(s), icon = NcIcons.Shake, onClick = { go(SettingsSection.SHORTCUTS) }) { Chevron() }
+            ListRow("Notch capsule", subtitle = if (s.capsuleEnabled) "Shown while recording" else "Off", icon = NcIcons.Notch, onClick = { go(SettingsSection.CAPSULE) }) { Chevron() }
+            ListRow("Transcription", subtitle = if (s.accuracy == Accuracy.BEST) "Best accuracy" else "Faster", icon = NcIcons.Wave, onClick = { go(SettingsSection.TRANSCRIPTION) }) { Chevron() }
+            ListRow("History & privacy", subtitle = if (s.saveHistory) "Saved on this phone only" else "Not saved", icon = NcIcons.Shield, onClick = { go(SettingsSection.HISTORY) }) { Chevron() }
+            ListRow("Reliability", subtitle = "Battery, notifications, restart", icon = NcIcons.Battery, onClick = { go(SettingsSection.RELIABILITY) }) { Chevron() }
+            ListRow("Appearance", subtitle = when (s.theme) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" }, icon = NcIcons.Appearance, onClick = { go(SettingsSection.APPEARANCE) }) { Chevron() }
+            ListRow("About", subtitle = "Version ${BuildConfig.VERSION_NAME}", icon = NcIcons.Info, onClick = { go(SettingsSection.ABOUT) }) { Chevron() }
+            Spacer(Modifier.height(Space.xxl))
+        }
+    }
+}
+
+private fun shortcutSummary(s: AppSettings): String {
+    val on = buildList {
+        if (s.shakeEnabled) add("Shake")
+        add("Tile"); add("Notification")
+        if (s.edgeButton) add("Edge button")
+        if (s.notchTrigger) add("Notch tap")
+    }
+    return on.joinToString(", ")
+}
+
+@Composable
+fun SettingsSectionScreen(section: SettingsSection, nav: Navigator) {
+    val graph = rememberGraph()
+    val s by graph.settings.settings.collectAsStateWithLifecycle()
+    fun set(f: (AppSettings) -> AppSettings) { graph.appScope.launch { graph.settings.update(f) } }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        TopBar(section.title, onBack = { nav.pop() })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            when (section) {
+                SettingsSection.SHORTCUTS -> ShortcutsSection(s, ::set)
+                SettingsSection.CAPSULE -> CapsuleSection(s, ::set)
+                SettingsSection.TRANSCRIPTION -> TranscriptionSection(s, ::set)
+                SettingsSection.HISTORY -> HistorySection(s, ::set)
+                SettingsSection.RELIABILITY -> ReliabilitySection(s, ::set)
+                SettingsSection.APPEARANCE -> Column(Modifier.padding(Space.page)) {
+                    Segmented(listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark"), s.theme, { v -> set { it.copy(theme = v) } })
+                }
+                SettingsSection.ABOUT -> AboutSection()
+            }
+            Spacer(Modifier.height(Space.xxl))
+        }
+    }
+}
+
+@Composable
+private fun Caption(text: String) =
+    Text(text, style = Nc.type.caption, color = Nc.colors.inkSecondary, modifier = Modifier.padding(horizontal = Space.page, vertical = Space.xs))
+
+@Composable
+private fun ShortcutsSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
+    val ctx = LocalContext.current
+    val c = Nc.colors
+    val hasAccel = remember { SystemAccess.hasAccelerometer(ctx) }
+    Caption("Shortcuts work while Ready mode is on. NotchClip never uses the power button, volume keys, screenshot or emergency gestures.")
+    SectionLabel("Shake", Modifier.padding(horizontal = Space.page, vertical = Space.s))
+    SwitchRow("Shake to record", s.shakeEnabled, { v -> set { it.copy(shakeEnabled = v) } },
+        subtitle = if (hasAccel) "Two quick shakes start. Shake again to stop." else "This phone has no motion sensor.",
+        icon = NcIcons.Shake, enabled = hasAccel)
+    if (s.shakeEnabled && hasAccel) {
+        var local by remember(s.shakeSensitivity) { mutableFloatStateOf(s.shakeSensitivity) }
+        Column(Modifier.padding(horizontal = Space.page)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sensitivity", style = Nc.type.label, color = c.ink, modifier = Modifier.weight(1f))
+                ValueText(when { local < 0.34f -> "Firm shake"; local < 0.67f -> "Normal"; else -> "Light shake" })
+            }
+            NcSlider(local, { local = it }, onChangeFinished = { set { it.copy(shakeSensitivity = local) } })
+            ShakeTest(local)
+        }
+    }
+    SectionLabel("Other ways to start", Modifier.padding(horizontal = Space.page, vertical = Space.s))
+    ListRow("Quick Settings tile", subtitle = "Pull down the shade and tap NotchClip.", icon = NcIcons.Tile,
+        onClick = {
+            if (SystemAccess.canRequestTile) SystemAccess.requestTile(ctx) { r -> if (r == true) Toast.makeText(ctx, "Tile added", Toast.LENGTH_SHORT).show() }
+            else Toast.makeText(ctx, "Edit your Quick Settings and drag NotchClip in.", Toast.LENGTH_LONG).show()
+        }) { TextAction("Add", {
+            if (SystemAccess.canRequestTile) SystemAccess.requestTile(ctx) { }
+            else Toast.makeText(ctx, "Edit your Quick Settings and drag NotchClip in.", Toast.LENGTH_LONG).show()
+        }) }
+    ListRow("Home screen widget", subtitle = "One tap to start or stop.", icon = NcIcons.Home,
+        onClick = { if (!SystemAccess.canPinWidget(ctx) || !SystemAccess.pinWidget(ctx)) Toast.makeText(ctx, "Long-press your home screen, choose Widgets, then NotchClip.", Toast.LENGTH_LONG).show() }) { Chevron() }
+    SwitchRow("Edge button", s.edgeButton, { v ->
+        set { it.copy(edgeButton = v) }
+        if (v && !SystemAccess.canDrawOverlays(ctx)) SystemAccess.openOverlaySettings(ctx)
+    }, subtitle = "A small handle on the screen edge. Drag to move it.", icon = NcIcons.Edge)
+    if (s.edgeButton) Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
+        Segmented(listOf(EdgeSide.LEFT to "Left edge", EdgeSide.RIGHT to "Right edge"), s.edgeSide, { v -> set { it.copy(edgeSide = v) } })
+    }
+    SwitchRow("Tap near the camera", s.notchTrigger, { v ->
+        set { it.copy(notchTrigger = v) }
+        if (v && !SystemAccess.canDrawOverlays(ctx)) SystemAccess.openOverlaySettings(ctx)
+    }, subtitle = "Double-tap a small area just below the camera to start. It covers only that spot.", icon = NcIcons.Notch)
+    ListRow("Assistant gesture", subtitle = "Optional: choose NotchClip as your assistant app so the assistant gesture starts recording.", icon = NcIcons.Assistant,
+        onClick = { SystemAccess.openAssistantSettings(ctx) }) { Chevron() }
+    SwitchRow("Haptics", s.haptics, { v -> set { it.copy(haptics = v) } }, subtitle = "A short tick on start, stop and copy.", icon = NcIcons.Haptic)
+}
+
+@Composable
+private fun ShakeTest(sensitivity: Float) {
+    val ctx = LocalContext.current
+    val graph = rememberGraph()
+    val c = Nc.colors
+    var testing by remember { mutableStateOf(false) }
+    var count by remember { mutableIntStateOf(0) }
+    var meter by remember { mutableFloatStateOf(0f) }
+    Panel(Modifier.padding(vertical = Space.s)) {
+        Column(Modifier.padding(Space.l)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    when { !testing -> "Try your shake here. Nothing is recorded."; count == 0 -> "Shake the phone now…"; else -> "Detected ✓  ($count)" },
+                    style = Nc.type.body, color = if (count > 0) c.positive else c.ink, modifier = Modifier.weight(1f),
+                )
+                TextAction(if (testing) "Done" else "Test", { testing = !testing; count = 0 })
+            }
+            if (testing) {
+                Spacer(Modifier.height(Space.s))
+                ThinProgress(meter)
+                DisposableEffect(sensitivity) {
+                    graph.controller.suppressShake = true
+                    val threshold = 20f - sensitivity * 11f
+                    val sensor = ShakeSensor(ctx) { ContextMainPost.post { count++ } }
+                    sensor.setSensitivity(sensitivity)
+                    sensor.onLevel = { m -> ContextMainPost.post { meter = (m / threshold).coerceIn(0f, 1f) } }
+                    sensor.start()
+                    onDispose { sensor.stop(); graph.controller.suppressShake = false }
+                }
+            }
+        }
+    }
+}
+
+private object ContextMainPost {
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    fun post(r: () -> Unit) { h.post(r) }
+}
+
+@Composable
+private fun CapsuleSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val overlay = remember(tick) { SystemAccess.canDrawOverlays(ctx) }
+    Caption("A small black capsule appears next to the camera while you record. The app you're watching keeps playing and stays usable.")
+    SwitchRow("Show capsule", s.capsuleEnabled, { v -> set { it.copy(capsuleEnabled = v) } }, icon = NcIcons.Notch)
+    if (s.capsuleEnabled && !overlay) {
+        ListRow("Allow display over other apps", subtitle = "Needed for the capsule. Recording works without it.", onClick = { SystemAccess.openOverlaySettings(ctx) }) { TextAction("Allow", { SystemAccess.openOverlaySettings(ctx) }) }
+    }
+    SwitchRow("Show timer", s.capsuleTimer, { v -> set { it.copy(capsuleTimer = v) } }, enabled = s.capsuleEnabled)
+    Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
+        Text("Position", style = Nc.type.label, color = Nc.colors.ink)
+        Spacer(Modifier.height(Space.s))
+        Segmented(listOf(CapsuleAlign.CAMERA to "At the camera", CapsuleAlign.CENTER to "Top center"), s.capsuleAlign, { v -> set { it.copy(capsuleAlign = v) } })
+    }
+    Caption("Tap the capsule to stop and copy. Long-press it to cancel.")
+}
+
+@Composable
+private fun TranscriptionSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
+    Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
+        Text("Accuracy", style = Nc.type.label, color = Nc.colors.ink)
+        Spacer(Modifier.height(Space.s))
+        Segmented(listOf(Accuracy.BEST to "Best", Accuracy.FAST to "Faster"), s.accuracy, { v -> set { it.copy(accuracy = v) } })
+    }
+    Caption("Best checks several candidate wordings for each phrase. Faster takes the first one and finishes about twice as fast.")
+    Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
+        Text("Microphone input", style = Nc.type.label, color = Nc.colors.ink)
+        Spacer(Modifier.height(Space.s))
+        Segmented(listOf(MicSource.VOICE_RECOGNITION to "Speech", MicSource.MIC to "Standard", MicSource.UNPROCESSED to "Raw"), s.micSource, { v -> set { it.copy(micSource = v) } })
+    }
+    Caption("Speech suits voices from your phone's speaker and people nearby. Try Raw if words are missed, or Standard if your phone records too quietly.")
+    SwitchRow("Copy automatically", s.autoCopy, { v -> set { it.copy(autoCopy = v) } }, subtitle = "Put the text on the clipboard as soon as it's ready.")
+    SwitchRow("Remove filler words", s.removeFillers, { v -> set { it.copy(removeFillers = v) } }, subtitle = "Drops um, uh and similar. Nothing else is changed.")
+    SwitchRow("Paragraphs", s.paragraphs, { v -> set { it.copy(paragraphs = v) } }, subtitle = "Start a new paragraph at long pauses.")
+    SwitchRow("Append mode", s.appendMode, { v -> set { it.copy(appendMode = v) } }, subtitle = "Add to your last NotchClip text from the past 15 minutes instead of replacing it.")
+    Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
+        Text("Longest recording", style = Nc.type.label, color = Nc.colors.ink)
+        Spacer(Modifier.height(Space.s))
+        Segmented(listOf(5 to "5 min", 15 to "15 min", 30 to "30 min"), s.maxMinutes, { v -> set { it.copy(maxMinutes = v) } })
+    }
+}
+
+@Composable
+private fun HistorySection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
+    val graph = rememberGraph()
+    val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    var confirm by remember { mutableStateOf(false) }
+    Caption("Everything stays on this phone. NotchClip has no account, no analytics and no ads, and it never uploads audio or text. Recordings are deleted right after transcription.")
+    SwitchRow("Save history", s.saveHistory, { v -> set { it.copy(saveHistory = v) } })
+    Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
+        Text("Delete automatically", style = Nc.type.label, color = Nc.colors.ink)
+        Spacer(Modifier.height(Space.s))
+        Segmented(listOf(0 to "Never", 1 to "1 day", 7 to "7 days", 30 to "30 days"), s.historyRetentionDays, { v ->
+            set { it.copy(historyRetentionDays = v) }
+            scope.launch { graph.history.applyRetention(v) }
+        })
+    }
+    Caption("Pinned transcripts are kept.")
+    SwitchRow("Keep audio", s.keepAudio, { v -> set { it.copy(keepAudio = v) } }, subtitle = "Store the recording with each transcript. Off by default.")
+    Hairline(Modifier.padding(vertical = Space.s))
+    ListRow("Clear history", subtitle = "Delete every transcript now.", onClick = { confirm = true })
+    if (confirm) ConfirmDialog("Clear all history?", "Every transcript, pinned ones included, is deleted from this phone.", "Clear all",
+        onConfirm = { scope.launch { graph.history.clear(); Toast.makeText(ctx, "History cleared", Toast.LENGTH_SHORT).show() } },
+        onDismiss = { confirm = false })
+}
+
+@Composable
+private fun ReliabilitySection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val battery = remember(tick) { SystemAccess.batteryUnrestricted(ctx) }
+    val notif = remember(tick) { SystemAccess.notificationsOn(ctx) }
+    Caption("Android may stop background apps to save battery. These settings help Ready mode stay on.")
+    ListRow("Battery", subtitle = if (battery) "Unrestricted" else "Optimised. Android may close Ready mode.", icon = NcIcons.Battery, onClick = { SystemAccess.openBatterySettings(ctx) }) { if (battery) ValueText("OK") else Chevron() }
+    ListRow("Notifications", subtitle = if (notif) "On" else "Off. The Ready notification can't show.", icon = NcIcons.Info, onClick = { SystemAccess.openNotificationSettings(ctx) }) { if (notif) ValueText("OK") else Chevron() }
+    ListRow("Hide the Ready notification",
+        subtitle = "Android shows a notification while NotchClip waits for a shake. Turn off \"Ready mode\" here to hide it. Recording alerts still show.",
+        icon = NcIcons.Info, onClick = { SystemAccess.openChannelSettings(ctx, app.notchclip.capture.Notifications.CHANNEL_STANDBY) }) { Chevron() }
+    SwitchRow("Offer to turn on after restart", s.restoreAfterRestart, { v -> set { it.copy(restoreAfterRestart = v) } },
+        subtitle = "After a reboot, a notification lets you turn Ready mode back on with one tap. NotchClip never starts the microphone by itself.")
+    Caption("During phone calls, recording stops and saves what it has. If another app is using the microphone, NotchClip tells you instead of recording silence.")
+}
+
+@Composable
+private fun AboutSection() {
+    val c = Nc.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.page)) {
+        Text("NotchClip ${BuildConfig.VERSION_NAME}", style = Nc.type.heading, color = c.ink)
+        Spacer(Modifier.height(Space.s))
+        Text("Speech to clipboard, on device.", style = Nc.type.body, color = c.inkSecondary)
+        Spacer(Modifier.height(Space.xl))
+        SectionLabel("Open source")
+        listOf(
+            "whisper.cpp and ggml" to "MIT License, Georgi Gerganov and contributors",
+            "Whisper English models" to "MIT License, OpenAI",
+            "Silero VAD" to "MIT License, Silero Team",
+            "Geist and Geist Mono fonts" to "SIL Open Font License 1.1, Vercel",
+            "AndroidX and Jetpack Compose" to "Apache License 2.0",
+        ).forEach { (a, b) ->
+            Spacer(Modifier.height(Space.s))
+            Text(a, style = Nc.type.bodyStrong, color = c.ink)
+            Text(b, style = Nc.type.caption, color = c.inkSecondary)
+        }
+    }
+}
+

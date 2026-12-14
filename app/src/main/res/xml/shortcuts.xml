@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="record"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_record"
+        android:shortcutShortLabel="@string/shortcut_record_short"
+        android:shortcutLongLabel="@string/shortcut_record_long">
+        <intent
+            android:action="app.notchclip.TOGGLE"
+            android:targetPackage="app.notchclip"
+            android:targetClass="app.notchclip.capture.TrampolineActivity">
+            <extra android:name="source" android:value="SHORTCUT" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="history"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_history"
+        android:shortcutShortLabel="@string/shortcut_history_short"
+        android:shortcutLongLabel="@string/shortcut_history_long">
+        <intent
+            android:action="app.notchclip.OPEN_HISTORY"
+            android:targetPackage="app.notchclip"
+            android:targetClass="app.notchclip.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NotchClip</string>
+    <string name="tile_label">NotchClip</string>
+    <string name="widget_description">Tap to start or stop recording. The text goes to your clipboard.</string>
+    <string name="shortcut_record_short">Record</string>
+    <string name="shortcut_record_long">Record and copy text</string>
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Open transcript history</string>
+</resources>

@@ -1,0 +1,49 @@
+package app.notchclip.transcribe
+
+import app.notchclip.audio.PcmMath
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.sin
+
+class ChunkTranscriberTest {
+    private fun seg(a: Long, b: Long, t: String) = NativeSegment(a, b, t, 0f)
+
+    @Test fun seamRepeatsRemovedOnce() {
+        val out = ChunkTranscriber.removeSeamRepeats(listOf(seg(0, 2000, " we went to the store"), seg(2000, 4000, " to the store and bought bread")))
+        assertEquals(" and bought bread", out[1].text)
+    }
+
+    @Test fun singleRepeatedWordIsKept() {
+        val out = ChunkTranscriber.removeSeamRepeats(listOf(seg(0, 1000, " No."), seg(1000, 2000, " No.")))
+        assertEquals(2, out.size)
+    }
+
+    @Test fun sparseSegmentCoversOnlyItsEnd() {
+        val t = ChunkTranscriber({ _, _, _ -> emptyArray() })
+        assertEquals(12_850L, t.effectiveStart(seg(6000, 16_000, " And so my fellow Americans.")))
+        assertEquals(0L, t.effectiveStart(seg(0, 10_000, " one two three four five six seven eight nine ten eleven twelve")))
+    }
+
+    @Test fun uncoveredFindsLongGapsOnly() {
+        val t = ChunkTranscriber({ _, _, _ -> emptyArray() })
+        val gaps = t.uncovered(listOf(seg(0, 3000, " a b c d e f"), seg(3500, 6000, " a b c d e f"), seg(9000, 10_000, " hi there")), 14_000)
+        assertEquals(listOf(6000L to 9000L, 10_000L to 14_000L), gaps)
+    }
+
+    @Test fun silentRegionIsNotRetried() {
+        var calls = 0
+        val pcm = FloatArray(16000 * 6)
+        val t = ChunkTranscriber({ _, _, _ -> calls++; emptyArray() })
+        t.run(pcm, null, "vad")
+        assertEquals(1, calls)
+    }
+
+    @Test fun soundActivityDetectsSpeechLikeBursts() {
+        val bursts = FloatArray(16000 * 4) { i -> if ((i / 8000) % 2 == 0) (0.05 * sin(i * 0.1)).toFloat() else 0.0005f * sin(i * 1.3f) }
+        assertTrue(PcmMath.hasSoundActivity(bursts))
+        val steady = FloatArray(16000 * 4) { i -> 0.01f * sin(i * 0.7f) }
+        assertFalse(PcmMath.hasSoundActivity(steady))
+    }
+}

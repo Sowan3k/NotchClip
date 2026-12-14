@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nc_bg">#F5F3EE</color>
+    <color name="nc_ink">#181715</color>
+    <color name="nc_accent">#D6452B</color>
+    <color name="nc_capsule">#0B0B0C</color>
+    <color name="nc_record">#FF5233</color>
+    <color name="nc_widget_text">#ECE9E3</color>
+</resources>

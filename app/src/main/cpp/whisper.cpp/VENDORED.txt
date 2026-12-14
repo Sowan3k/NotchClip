@@ -1,0 +1,1 @@
+whisper.cpp vendored from https://github.com/ggml-org/whisper.cpp commit c331e9ca30b539cb5104150cabd654b6d6cd011c (MIT). Only the CPU backend sources are included.
