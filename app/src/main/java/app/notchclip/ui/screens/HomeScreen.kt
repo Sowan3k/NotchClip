@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.AppGraph
 import app.notchclip.R
 import app.notchclip.capture.Notifications
@@ -126,7 +127,8 @@ fun HomeScreen(nav: Navigator) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .padding(bottom = LocalBottomBarInset.current),
     ) {
         // Header
         Row(
@@ -135,9 +137,7 @@ fun HomeScreen(nav: Navigator) {
         ) {
             Image(painterResource(R.drawable.ic_mark), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(c.ink))
             Spacer(Modifier.width(Space.s))
-            Text("NotchClip", style = Nc.type.heading, color = c.ink, modifier = Modifier.weight(1f).semantics { heading() })
-            IconAction(NcIcons.History, "History", { nav.push(Route.History) })
-            IconAction(NcIcons.Settings, "Settings", { nav.push(Route.Settings) })
+            Text("NotchClip", style = Nc.type.heading, color = c.ink, modifier = Modifier.weight(1f).padding(vertical = Space.m).semantics { heading() })
         }
 
         // Status line

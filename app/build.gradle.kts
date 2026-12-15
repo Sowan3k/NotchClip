@@ -22,8 +22,8 @@ android {
         applicationId = "app.notchclip"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0"
 
         ndk {
             // ARM64 phones are the priority. x86_64 keeps emulators and Chromebooks working.
@@ -87,6 +87,14 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { t ->
+            // Screenshot rendering (ScreenshotTest) runs only when asked: NC_SCREENSHOTS=1.
+            if (System.getenv("NC_SCREENSHOTS") != null) {
+                t.systemProperty("roborazzi.test.record", "true")
+                t.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+            }
+        }
     }
     lint {
         abortOnError = false
@@ -126,4 +134,10 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.82.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.82.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

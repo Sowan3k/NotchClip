@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.model.ModelCatalog
 import app.notchclip.model.ModelDownloadService
 import app.notchclip.model.ModelSpec
@@ -47,7 +48,7 @@ import app.notchclip.ui.theme.Space
 import kotlinx.coroutines.launch
 
 @Composable
-fun ModelsScreen(onBack: () -> Unit) {
+fun ModelsScreen(onBack: (() -> Unit)?) {
     val graph = rememberGraph()
     val ctx = LocalContext.current
     val c = Nc.colors
@@ -70,7 +71,7 @@ fun ModelsScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TopBar("Speech model", onBack = onBack)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.page).navigationBarsPadding(),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.page).navigationBarsPadding().padding(bottom = LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(Space.m),
         ) {
             Text(

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.data.Transcript
 import app.notchclip.ui.Navigator
 import app.notchclip.ui.Route
@@ -167,7 +168,7 @@ fun HistoryScreen(nav: Navigator) {
                     }
                 }
             } else {
-                TopBar("History", onBack = { nav.pop() }) {
+                TopBar("History", onBack = null) {
                     Box {
                         IconAction(NcIcons.More, "More", { menu = true }, enabled = total > 0)
                         DropdownMenu(menu, { menu = false }, containerColor = c.surface) {
@@ -211,7 +212,7 @@ fun HistoryScreen(nav: Navigator) {
         when {
             rows == null -> Unit
             rows.isEmpty() -> EmptyState(if (query.isBlank()) "Nothing here yet" else "No matches", if (query.isBlank()) "Transcripts you record appear here. They stay on this phone." else "Try different words.")
-            else -> LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Space.huge)) {
+            else -> LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Space.huge + LocalBottomBarInset.current)) {
                 items(rows, key = { it.id }) { t ->
                     HistoryRow(
                         t, selecting, t.id in selected,

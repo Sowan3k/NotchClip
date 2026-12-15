@@ -55,6 +55,7 @@ object NcIcons {
     val Info = icon("info", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0", "M12 11v5", "M12 8h.01")
     val More = icon("more", "M12 6h.01M12 12h.01M12 18h.01", stroke = 2.6f)
     val Shield = icon("shield", "M12 3.5l7 2.8v5.2c0 4.3 -3 7.6 -7 9c-4 -1.4 -7 -4.7 -7 -9V6.3z", "M9 12l2 2 4 -4")
+    val Model = icon("model", "M12 4.5l7.5 3.75L12 12 4.5 8.25z", "M4.5 12l7.5 3.75L19.5 12", "M4.5 15.75L12 19.5l7.5 -3.75")
     val Wave = icon("wave", "M4 11v2M8 8v8M12 5v14M16 9v6M20 11v2")
     val Import = icon("import", "M14 4H7.5A1.5 1.5 0 0 0 6 5.5v13A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5 -1.5V8z", "M14 4v4h4", "M12 11v6M9.5 14.5L12 17l2.5 -2.5")
     val Clipboard = icon("clipboard", "M9 5H7.5A1.5 1.5 0 0 0 6 6.5v12A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5 -1.5v-12A1.5 1.5 0 0 0 16.5 5H15", "M9.5 3.5h5a.5 .5 0 0 1 .5 .5v1.5a.5 .5 0 0 1 -.5 .5h-5a.5 .5 0 0 1 -.5 -.5V4a.5 .5 0 0 1 .5 -.5z")

@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.BuildConfig
 import app.notchclip.core.Accuracy
 import app.notchclip.core.AppSettings
@@ -75,10 +76,10 @@ fun SettingsScreen(nav: Navigator) {
     val s by graph.settings.settings.collectAsStateWithLifecycle()
     val active by graph.models.active.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TopBar("Settings", onBack = { nav.pop() })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+        TopBar("Settings", onBack = null)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = LocalBottomBarInset.current)) {
             fun go(x: SettingsSection) = nav.push(Route.Section(x))
-            ListRow("Speech model", subtitle = active?.title ?: "Not installed", icon = NcIcons.Download, onClick = { nav.push(Route.Models) }) { Chevron() }
+            ListRow("Speech model", subtitle = active?.title ?: "Not installed", icon = NcIcons.Model, onClick = { nav.push(Route.Models) }) { Chevron() }
             ListRow("Shortcuts", subtitle = shortcutSummary(s), icon = NcIcons.Shake, onClick = { go(SettingsSection.SHORTCUTS) }) { Chevron() }
             ListRow("Notch capsule", subtitle = if (s.capsuleEnabled) "Shown while recording" else "Off", icon = NcIcons.Notch, onClick = { go(SettingsSection.CAPSULE) }) { Chevron() }
             ListRow("Transcription", subtitle = if (s.accuracy == Accuracy.BEST) "Thorough" else "Fast", icon = NcIcons.Wave, onClick = { go(SettingsSection.TRANSCRIPTION) }) { Chevron() }

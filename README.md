@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.1.1-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.2.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -12,7 +12,7 @@ Everything runs offline. Audio never leaves the phone, and nothing is uploaded a
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.1.1, 14.9 MB, SHA-256 `c69a9ad362853fe7247c279826d97a5a360f1e3137161c4c62cb3f8dfd9afcc7`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.2.0, 14.9 MB, SHA-256 `b0646668c39ebe006059c9042472e16fca7ac64ebdcb3dcbb7d0d92a3083a0ce`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB free space.
 
@@ -26,6 +26,9 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 - History with search, pin, edit, share, export and retention settings.
 - Optional filler-word removal, paragraph breaks and "append to last copy" mode.
 - Light and dark themes in warm off-white and charcoal with a vermilion accent.
+- A floating pill-shaped tab bar at the bottom with Transcribe, History, Model and Settings, so every main screen is one tap away.
+
+<p align="center"><img src="design/screenshots/navbar-light.png" width="380" alt="Bottom tab bar, light theme"> <img src="design/screenshots/navbar-dark.png" width="380" alt="Bottom tab bar, dark theme"></p>
 
 ## How it works
 
