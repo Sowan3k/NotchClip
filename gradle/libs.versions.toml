@@ -11,6 +11,9 @@ room = "2.8.4"
 splash = "1.0.1"
 coroutines = "1.10.2"
 junit = "4.13.2"
+mlkitText = "16.0.1"
+mlkitTranslate = "17.0.3"
+mlkitLangId = "17.0.6"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -33,6 +36,9 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }
+mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
+mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
+mlkit-langid = { module = "com.google.mlkit:language-id", version.ref = "mlkitLangId" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

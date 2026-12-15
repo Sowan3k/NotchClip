@@ -62,5 +62,7 @@ object NcIcons {
     val Appearance = icon("appearance", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0", "M12 3.5v17", "M12 7.5h4.5M12 12h6M12 16.5h4.5")
     val Haptic = icon("haptic", "M9.5 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1V6a1 1 0 0 1 1 -1z", "M5.5 9v6M2.5 10.5v3M18.5 9v6M21.5 10.5v3")
     val Assistant = icon("assistant", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0", "M12 12h.01", stroke = 1.7f)
+    val ScreenText = icon("screentext", "M4.5 8.5V6A1.5 1.5 0 0 1 6 4.5h2.5M15.5 4.5H18A1.5 1.5 0 0 1 19.5 6v2.5M19.5 15.5V18a1.5 1.5 0 0 1 -1.5 1.5h-2.5M8.5 19.5H6A1.5 1.5 0 0 1 4.5 18v-2.5", "M8 10.5h8M8 13.5h5")
+    val Translate = icon("translate", "M4 6h9M8.5 4v2M11 6c-.8 3.6 -3.3 6.4 -6.5 8", "M6.5 9.5c1.2 2 3 3.6 5 4.5", "M12.5 20l3.5 -8.5 3.5 8.5M13.7 17.2h4.6")
     val Sliders = icon("sliders", "M5 4v16M12 4v16M19 4v16", "M3 14h4M10 8h4M17 16h4")
 }

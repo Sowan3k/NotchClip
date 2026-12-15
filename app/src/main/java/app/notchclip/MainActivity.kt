@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var initial: AppSettings? by mutableStateOf(null)
-    private var openHistory by mutableStateOf(false)
+    private var pendingRoute by mutableStateOf<Route?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         val graph = (application as NotchClipApp).graph
-        openHistory = intent?.action == ACTION_OPEN_HISTORY
+        pendingRoute = routeFor(intent)
         // Keep the splash until settings are read, so the first frame is the right screen.
         splash.setKeepOnScreenCondition { initial == null }
         lifecycleScope.launch { initial = graph.settings.current() }
@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
             val start = initial ?: return@setContent
             val settings by graph.settings.settings.collectAsStateWithLifecycle()
             NotchClipTheme(settings.theme) {
-                AppRoot(if (start.onboardingDone) Route.Home else Route.Onboarding, openHistory)
+                AppRoot(if (start.onboardingDone) Route.Home else Route.Onboarding, pendingRoute) { pendingRoute = null }
             }
         }
     }
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == ACTION_OPEN_HISTORY) openHistory = true
+        routeFor(intent)?.let { pendingRoute = it }
     }
 
     override fun onResume() {
@@ -69,8 +69,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun routeFor(i: Intent?): Route? = when (i?.action) {
+        ACTION_OPEN_HISTORY -> Route.History
+        ACTION_OPEN_SCREEN_TEXT -> Route.Section(app.notchclip.ui.screens.SettingsSection.SCREEN_TEXT)
+        ACTION_OPEN_LANGUAGE_PACKS -> Route.LanguagePacks
+        else -> null
+    }
+
     companion object {
         const val ACTION_OPEN_HISTORY = "app.notchclip.OPEN_HISTORY"
+        const val ACTION_OPEN_SCREEN_TEXT = "app.notchclip.OPEN_SCREEN_TEXT"
+        const val ACTION_OPEN_LANGUAGE_PACKS = "app.notchclip.OPEN_LANGUAGE_PACKS"
     }
 }
 

@@ -62,6 +62,7 @@ import kotlinx.coroutines.launch
 
 enum class SettingsSection(val title: String) {
     SHORTCUTS("Shortcuts"),
+    SCREEN_TEXT("Screen text"),
     CAPSULE("Notch capsule"),
     TRANSCRIPTION("Transcription"),
     HISTORY("History & privacy"),
@@ -80,6 +81,12 @@ fun SettingsScreen(nav: Navigator) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = LocalBottomBarInset.current)) {
             fun go(x: SettingsSection) = nav.push(Route.Section(x))
             ListRow("Speech model", subtitle = active?.title ?: "Not installed", icon = NcIcons.Model, onClick = { nav.push(Route.Models) }) { Chevron() }
+            val screenOn by app.notchclip.screentext.ScreenTextService.running.collectAsStateWithLifecycle()
+            ListRow("Screen text", subtitle = when {
+                !app.notchclip.screentext.ScreenTextService.isSupported() -> "Needs Android 11 or newer"
+                screenOn -> "On · copy and translate what's on screen"
+                else -> "Copy and translate what's on screen"
+            }, icon = NcIcons.ScreenText, onClick = { go(SettingsSection.SCREEN_TEXT) }) { Chevron() }
             ListRow("Shortcuts", subtitle = shortcutSummary(s), icon = NcIcons.Shake, onClick = { go(SettingsSection.SHORTCUTS) }) { Chevron() }
             ListRow("Notch capsule", subtitle = if (s.capsuleEnabled) "Shown while recording" else "Off", icon = NcIcons.Notch, onClick = { go(SettingsSection.CAPSULE) }) { Chevron() }
             ListRow("Transcription", subtitle = if (s.accuracy == Accuracy.BEST) "Thorough" else "Fast", icon = NcIcons.Wave, onClick = { go(SettingsSection.TRANSCRIPTION) }) { Chevron() }
@@ -112,6 +119,7 @@ fun SettingsSectionScreen(section: SettingsSection, nav: Navigator) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             when (section) {
                 SettingsSection.SHORTCUTS -> ShortcutsSection(s, ::set)
+                SettingsSection.SCREEN_TEXT -> ScreenTextSection(s, ::set, nav)
                 SettingsSection.CAPSULE -> CapsuleSection(s, ::set)
                 SettingsSection.TRANSCRIPTION -> TranscriptionSection(s, ::set)
                 SettingsSection.HISTORY -> HistorySection(s, ::set)
@@ -318,6 +326,7 @@ private fun AboutSection() {
             "whisper.cpp and ggml" to "MIT License, Georgi Gerganov and contributors",
             "Whisper English models" to "MIT License, OpenAI",
             "Silero VAD" to "MIT License, Silero Team",
+            "Google ML Kit (text recognition, language ID, translation)" to "ML Kit Terms of Service, Google",
             "Geist and Geist Mono fonts" to "SIL Open Font License 1.1, Vercel",
             "AndroidX and Jetpack Compose" to "Apache License 2.0",
         ).forEach { (a, b) ->

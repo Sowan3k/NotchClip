@@ -7,4 +7,8 @@
     <string name="shortcut_record_long">Record and copy text</string>
     <string name="shortcut_history_short">History</string>
     <string name="shortcut_history_long">Open transcript history</string>
+    <string name="screen_text_tile_label">Screen text</string>
+    <string name="screen_text_service_label">NotchClip Screen text</string>
+    <string name="screen_text_a11y_summary">Copy or translate any text on your screen</string>
+    <string name="screen_text_a11y_description">Screen text lets you copy or translate the text on your screen, like the old Assistant \"What\'s on my screen\". When you start it from the Screen text tile, the accessibility button or shortcut, NotchClip takes one screenshot, reads the text on this phone and shows it so you can select, copy or translate it.\n\nNotchClip does not read the content of other apps\' windows, does not track what you do, and logs nothing. While Screen text is open it only notices when you go to the home screen, so it can close. The screenshot stays in memory only while Screen text is open and is never saved or uploaded. Translation runs on this phone with language packs you choose to download.</string>
 </resources>

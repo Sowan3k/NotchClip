@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import app.notchclip.ui.components.LocalBottomBarInset
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import app.notchclip.ui.screens.DetailScreen
 import app.notchclip.ui.screens.HistoryScreen
 import app.notchclip.ui.screens.HomeScreen
+import app.notchclip.ui.screens.LanguagePacksScreen
 import app.notchclip.ui.screens.ModelsScreen
 import app.notchclip.ui.screens.OnboardingScreen
 import app.notchclip.ui.screens.SettingsScreen
@@ -51,6 +53,7 @@ sealed interface Route {
     data object Settings : Route
     data class Section(val section: SettingsSection) : Route
     data object Models : Route
+    data object LanguagePacks : Route
 }
 
 /** The four destinations in the bottom bar, in bar order. */
@@ -86,9 +89,20 @@ private val tabItems = listOf(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppRoot(start: Route, openHistory: Boolean) {
-    val nav = remember {
-        Navigator(start).also { if (openHistory && start == Route.Home) it.push(Route.History) }
+fun AppRoot(start: Route, pending: Route?, onPendingHandled: () -> Unit) {
+    val nav = remember { Navigator(start) }
+    // Deep links (launcher shortcut, Screen text overlay). Ignored until onboarding is done.
+    LaunchedEffect(pending) {
+        val p = pending ?: return@LaunchedEffect
+        if (nav.stack.first() != Route.Onboarding) {
+            if (p in Tabs) nav.switchTab(p) else {
+                nav.switchTab(Route.Settings)
+                // Language packs sit under Screen text, so Back returns there.
+                if (p == Route.LanguagePacks) nav.push(Route.Section(SettingsSection.SCREEN_TEXT))
+                nav.push(p)
+            }
+        }
+        onPendingHandled()
     }
     BackHandler(enabled = nav.stack.size > 1) { nav.pop() }
     val onTab = nav.current in Tabs
@@ -119,6 +133,7 @@ fun AppRoot(start: Route, openHistory: Boolean) {
                 Route.Settings -> SettingsScreen(nav)
                 is Route.Section -> SettingsSectionScreen(route.section, nav)
                 Route.Models -> ModelsScreen(onBack = null)
+                Route.LanguagePacks -> LanguagePacksScreen(nav)
             }
             }
         }
