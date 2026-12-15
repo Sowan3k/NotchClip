@@ -55,7 +55,7 @@ class WhisperEngine(private val context: Context, private val scope: CoroutineSc
             ensureLoadedLocked(model)
             val vad = if (useVad) vadModel.takeIf { it.exists() }?.absolutePath else null
             val threads = CpuInfo.whisperThreads()
-            ChunkTranscriber({ p, pr, v -> WhisperNative.transcribe(handle, p, threads, beamSize, pr, v) }).run(pcm, prompt, vad)
+            ChunkTranscriber({ p, pr, v, th -> WhisperNative.transcribe(handle, p, threads, beamSize, pr, v, th, th < ChunkTranscriber.VAD_THRESHOLD) }).run(pcm, prompt, vad)
                 ?: throw TranscriptionException("whisper_full failed")
         }
 

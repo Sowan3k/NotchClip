@@ -81,7 +81,7 @@ fun SettingsScreen(nav: Navigator) {
             ListRow("Speech model", subtitle = active?.title ?: "Not installed", icon = NcIcons.Download, onClick = { nav.push(Route.Models) }) { Chevron() }
             ListRow("Shortcuts", subtitle = shortcutSummary(s), icon = NcIcons.Shake, onClick = { go(SettingsSection.SHORTCUTS) }) { Chevron() }
             ListRow("Notch capsule", subtitle = if (s.capsuleEnabled) "Shown while recording" else "Off", icon = NcIcons.Notch, onClick = { go(SettingsSection.CAPSULE) }) { Chevron() }
-            ListRow("Transcription", subtitle = if (s.accuracy == Accuracy.BEST) "Best accuracy" else "Faster", icon = NcIcons.Wave, onClick = { go(SettingsSection.TRANSCRIPTION) }) { Chevron() }
+            ListRow("Transcription", subtitle = if (s.accuracy == Accuracy.BEST) "Thorough" else "Fast", icon = NcIcons.Wave, onClick = { go(SettingsSection.TRANSCRIPTION) }) { Chevron() }
             ListRow("History & privacy", subtitle = if (s.saveHistory) "Saved on this phone only" else "Not saved", icon = NcIcons.Shield, onClick = { go(SettingsSection.HISTORY) }) { Chevron() }
             ListRow("Reliability", subtitle = "Battery, notifications, restart", icon = NcIcons.Battery, onClick = { go(SettingsSection.RELIABILITY) }) { Chevron() }
             ListRow("Appearance", subtitle = when (s.theme) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" }, icon = NcIcons.Appearance, onClick = { go(SettingsSection.APPEARANCE) }) { Chevron() }
@@ -241,9 +241,9 @@ private fun TranscriptionSection(s: AppSettings, set: ((AppSettings) -> AppSetti
     Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
         Text("Accuracy", style = Nc.type.label, color = Nc.colors.ink)
         Spacer(Modifier.height(Space.s))
-        Segmented(listOf(Accuracy.BEST to "Best", Accuracy.FAST to "Faster"), s.accuracy, { v -> set { it.copy(accuracy = v) } })
+        Segmented(listOf(Accuracy.FAST to "Fast", Accuracy.BEST to "Thorough"), s.accuracy, { v -> set { it.copy(accuracy = v) } })
     }
-    Caption("Best checks several candidate wordings for each phrase. Faster takes the first one and finishes about twice as fast.")
+    Caption("Fast is recommended. Thorough compares several wordings for each phrase and takes longer, with no clear accuracy gain in testing.")
     Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
         Text("Microphone input", style = Nc.type.label, color = Nc.colors.ink)
         Spacer(Modifier.height(Space.s))

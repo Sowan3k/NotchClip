@@ -41,7 +41,7 @@ data class AppSettings(
     val edgeY: Float = 0.38f,
     val haptics: Boolean = true,
     val modelId: String = "",
-    val accuracy: Accuracy = Accuracy.BEST,
+    val accuracy: Accuracy = Accuracy.FAST,
     val micSource: MicSource = MicSource.VOICE_RECOGNITION,
     val autoCopy: Boolean = true,
     val removeFillers: Boolean = false,
@@ -73,7 +73,9 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val edgeY = floatPreferencesKey("edge_y")
         val haptics = booleanPreferencesKey("haptics")
         val modelId = stringPreferencesKey("model_id")
-        val accuracy = stringPreferencesKey("accuracy")
+        // Renamed in 1.1.1 so every install moves to the new default (Fast): on test audio
+        // it was as accurate as beam search and about 30% quicker.
+        val accuracy = stringPreferencesKey("accuracy_v2")
         val micSource = stringPreferencesKey("mic_source")
         val autoCopy = booleanPreferencesKey("auto_copy")
         val removeFillers = booleanPreferencesKey("remove_fillers")

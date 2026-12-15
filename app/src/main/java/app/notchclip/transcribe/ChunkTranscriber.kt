@@ -7,6 +7,11 @@ import app.notchclip.audio.SpeechChunker
  * Transcribes one chunk (already level-normalised as a whole) and recovers quiet passages
  * the voice detector skipped.
  *
+ * Every pass uses the voice detector. A pass without it once recovered muffled speech, but
+ * on music it made Whisper invent text and run for minutes on a phone. Empty stretches are
+ * instead raised to their own level and checked again with a lower detector threshold, which
+ * accepts speech played through a phone speaker while still rejecting most music.
+ *
  * A chunk can mix loud speech (you, close to the mic) with quiet speech (a video playing
  * from the speaker). With one gain for the whole chunk, the quiet part can fall under the
  * detector's threshold. After the first pass, every stretch of at least [minGapMs] with no
@@ -14,13 +19,14 @@ import app.notchclip.audio.SpeechChunker
  * Results are merged in time order; words that repeat across a seam are removed once.
  */
 class ChunkTranscriber(
-    private val call: (pcm: FloatArray, prompt: String?, vadPath: String?) -> Array<NativeSegment>?,
+    private val call: (pcm: FloatArray, prompt: String?, vadPath: String?, vadThreshold: Float) -> Array<NativeSegment>?,
     private val minGapMs: Long = 1500,
+    private val recoveryThreshold: Float = RECOVERY_VAD_THRESHOLD,
 ) {
     private val sr = SpeechChunker.SAMPLE_RATE
 
     fun run(pcm: FloatArray, prompt: String?, vadPath: String?): List<NativeSegment>? {
-        val first = transcribeWithVadFallback(pcm, vadPath) { v -> call(pcm, prompt, v) } ?: return null
+        val first = call(pcm, prompt, vadPath, VAD_THRESHOLD) ?: return null
         val segs = first.filter { it.text.isNotBlank() }.sortedBy { it.startMs }.toMutableList()
         if (vadPath == null) return segs
         val totalMs = pcm.size * 1000L / sr
@@ -34,7 +40,11 @@ class ChunkTranscriber(
             val norm = PcmMath.normalizeFloat(region)
             val before = segs.filter { it.endMs <= a }.joinToString(" ") { it.text.trim() }
             val regionPrompt = ((prompt ?: "") + " " + before).trim().takeLast(220).ifBlank { null }
-            val out = transcribeWithVadFallback(norm, vadPath) { v -> call(norm, regionPrompt, v) } ?: continue
+            val out = call(norm, regionPrompt, vadPath, recoveryThreshold) ?: continue
+            // The lower threshold lets some music through, and Whisper then guesses a few
+            // words ("The", "I'm not a a") with low confidence (0.06 to 0.31 in testing).
+            // Recovered speech came back as full sentences at about 0.77.
+            if (!looksLikeSpeech(out)) continue
             val offset = from * 1000L / sr
             out.filter { it.text.isNotBlank() }.forEach { added += NativeSegment(it.startMs + offset, it.endMs + offset, it.text, it.noSpeechProb) }
         }
@@ -70,6 +80,24 @@ class ChunkTranscriber(
 
     companion object {
         private const val MARGIN_MS = 150L
+        const val VAD_THRESHOLD = 0.45f
+        const val RECOVERY_VAD_THRESHOLD = 0.1f
+        private const val MIN_RECOVERED_WORDS = 2
+        private const val MIN_RECOVERED_PROB = 0.5f
+
+        /** At least two words, with a word-weighted mean confidence of at least 0.5. */
+        fun looksLikeSpeech(out: Array<NativeSegment>): Boolean {
+            var words = 0
+            var weighted = 0f
+            for (s in out) {
+                val n = wordCount(s.text)
+                words += n
+                weighted += n * s.avgProb
+            }
+            return words >= MIN_RECOVERED_WORDS && weighted / words >= MIN_RECOVERED_PROB
+        }
+
+        fun wordCount(text: String): Int = text.trim().split(Regex("\\s+")).count { w -> w.any(Char::isLetter) }
 
         /** Drops up to 6 words at the start of a segment that repeat the end of the previous one. */
         fun removeSeamRepeats(segs: List<NativeSegment>): List<NativeSegment> {

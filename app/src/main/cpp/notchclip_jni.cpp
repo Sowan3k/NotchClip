@@ -153,7 +153,7 @@ Java_app_notchclip_transcribe_WhisperNative_isMultilingual(JNIEnv *, jclass, jlo
 JNIEXPORT jobjectArray JNICALL
 Java_app_notchclip_transcribe_WhisperNative_transcribe(
         JNIEnv *env, jclass, jlong handle, jfloatArray samples, jint nThreads, jint beamSize,
-        jstring initialPrompt, jstring vadModelPath) {
+        jstring initialPrompt, jstring vadModelPath, jfloat vadThreshold, jboolean noFallback) {
     auto *engine = reinterpret_cast<Engine *>(handle);
     if (engine == nullptr || engine->ctx == nullptr) return nullptr;
     engine->abort.store(false);
@@ -163,7 +163,11 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
     {
         // Normal decoding takes a fraction of real time. 8 s plus 1.5x the audio length
         // leaves room for slow phones and still ends a runaway loop.
-        const auto budget_ms = static_cast<long long>(8000 + 1.5 * (static_cast<double>(n) / 16.0));
+#ifndef NC_BUDGET_BASE_MS
+#define NC_BUDGET_BASE_MS 8000
+#define NC_BUDGET_PER_SAMPLE (1.5 / 16.0)
+#endif
+        const auto budget_ms = static_cast<long long>(NC_BUDGET_BASE_MS + NC_BUDGET_PER_SAMPLE * static_cast<double>(n));
         engine->deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
     }
     std::vector<float> pcm(static_cast<size_t>(n));
@@ -188,7 +192,9 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
     p.suppress_blank = true;
     p.suppress_nst = true;        // suppress non-speech tokens such as [Music]
     p.temperature = 0.0f;
-    p.temperature_inc = 0.2f;     // fallback when decoding looks repetitive or unsure
+    // Retry at higher temperature when decoding looks repetitive or unsure. Recovery passes
+    // skip it: they mostly see music, where the retries cost seconds and produce nothing usable.
+    p.temperature_inc = noFallback ? 0.0f : 0.2f;
     p.entropy_thold = 2.4f;
     p.logprob_thold = -1.0f;
     p.no_speech_thold = 0.6f;
@@ -215,7 +221,7 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
         p.vad = true;
         p.vad_model_path = vadPath.c_str();
         p.vad_params = whisper_vad_default_params();
-        p.vad_params.threshold = 0.45f;
+        p.vad_params.threshold = vadThreshold > 0.0f && vadThreshold < 1.0f ? vadThreshold : 0.45f;
         p.vad_params.min_speech_duration_ms = 200;
         p.vad_params.min_silence_duration_ms = 400;
         p.vad_params.speech_pad_ms = 200;
@@ -235,7 +241,7 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
 
     jclass segClass = env->FindClass("app/notchclip/transcribe/NativeSegment");
     if (segClass == nullptr) return nullptr;
-    jmethodID ctor = env->GetMethodID(segClass, "<init>", "(JJLjava/lang/String;F)V");
+    jmethodID ctor = env->GetMethodID(segClass, "<init>", "(JJLjava/lang/String;FF)V");
     const int count = whisper_full_n_segments(engine->ctx);
     jobjectArray result = env->NewObjectArray(count, segClass, nullptr);
     for (int i = 0; i < count; ++i) {
@@ -243,8 +249,19 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
         const int64_t t0 = whisper_full_get_segment_t0(engine->ctx, i) * 10;  // centiseconds -> ms
         const int64_t t1 = whisper_full_get_segment_t1(engine->ctx, i) * 10;
         const float nsp = whisper_full_get_segment_no_speech_prob(engine->ctx, i);
+        // Mean probability of the text tokens (special and timestamp tokens excluded).
+        float psum = 0.0f;
+        int pn = 0;
+        const whisper_token eot = whisper_token_eot(engine->ctx);
+        const int nt = whisper_full_n_tokens(engine->ctx, i);
+        for (int k = 0; k < nt; ++k) {
+            if (whisper_full_get_token_id(engine->ctx, i, k) >= eot) continue;
+            psum += whisper_full_get_token_p(engine->ctx, i, k);
+            ++pn;
+        }
+        const float avgp = pn > 0 ? psum / static_cast<float>(pn) : 0.0f;
         jstring jtext = safe_new_string(env, text ? std::string(text) : std::string());
-        jobject seg = env->NewObject(segClass, ctor, (jlong) t0, (jlong) t1, jtext, (jfloat) nsp);
+        jobject seg = env->NewObject(segClass, ctor, (jlong) t0, (jlong) t1, jtext, (jfloat) nsp, (jfloat) avgp);
         env->SetObjectArrayElement(result, i, seg);
         env->DeleteLocalRef(jtext);
         env->DeleteLocalRef(seg);

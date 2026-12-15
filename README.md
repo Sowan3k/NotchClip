@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.1.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.1.1-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -12,7 +12,7 @@ Everything runs offline. Audio never leaves the phone, and nothing is uploaded a
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.1.0, 14.9 MB, SHA-256 `78fc69edceac66e99b9883118cf6e151c88eaf4aba44bd9daac6be9eb9999966`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.1.1, 14.9 MB, SHA-256 `c69a9ad362853fe7247c279826d97a5a360f1e3137161c4c62cb3f8dfd9afcc7`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB free space.
 
@@ -31,9 +31,9 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 
 1. The microphone records 16 kHz mono PCM through a foreground service of type microphone. Audio goes to a temporary WAV file in the app's private cache.
 2. `SpeechChunker` cuts the live audio at natural pauses into chunks of about 8 to 20 seconds. Each finished chunk is transcribed in the background while recording continues.
-3. Each chunk is normalized for loudness, run through Silero VAD and decoded by whisper.cpp with beam search (Best) or greedy decoding (Faster). The end of the previous chunk's text is passed as a prompt, so names, casing and punctuation stay consistent across chunks.
+3. Each chunk is normalized for loudness, run through Silero VAD and decoded by whisper.cpp with greedy decoding (Fast, the default) or beam search (Thorough). The end of the previous chunk's text is passed as a prompt, so names, casing and punctuation stay consistent across chunks.
 4. The encoder window is sized to the chunk (dynamic `audio_ctx`) instead of Whisper's fixed 30 seconds, which cuts encoder time for short clips.
-5. If VAD removed a quiet stretch that still holds speech, `ChunkTranscriber` transcribes that gap again and merges it without duplicate words at the seams.
+5. If VAD removed a quiet stretch that still holds sound, `ChunkTranscriber` raises its level and checks it again with a lower VAD threshold. It keeps the result only if Whisper is confident in at least two words, which recovers speech from a phone speaker while dropping music. Every pass uses VAD, and every native call has a time limit, so music can never keep the app transcribing.
 6. `TranscriptCleaner` joins segments, removes repeated or hallucinated lines, and the result goes to the clipboard.
 
 ## Privacy and permissions
@@ -92,7 +92,7 @@ The signing key for the published APK is not in this repository. An APK you buil
 
 The unit tests cover the shake detector, the capture state machine, the chunker, the chunk merger and the transcript cleaner. `HostPipelineTest` runs the app's real JNI and transcription path on a Linux host build of whisper.cpp against WAV files. It is skipped unless `NOTCHCLIP_HOSTLIB`, `NOTCHCLIP_BACKENDS`, `NOTCHCLIP_MODEL`, `NOTCHCLIP_VAD` and `NOTCHCLIP_AUDIO` are set.
 
-Measured with that host test (base.en, beam 5, 4 x86 threads, LibriSpeech clips joined into 11 to 58 second files): word error rate 8.1% with the current 12 second chunks, compared with 8.3% for 20 second chunks and 16.7% for 5 second chunks. The dynamic encoder window cut decode time by 15 to 30% with identical text. These are desktop numbers; phones are slower, and the relative gains are what carry over.
+Measured with that host test (base.en, 4 x86 threads, LibriSpeech clips joined into 11 to 65 second files, some mixed with music or played through a simulated phone speaker): 12 second chunks matched 20 second chunks in accuracy, while 5 second chunks doubled the word error rate. The dynamic encoder window was 30 to 40% faster with the same accuracy (11.0% vs 10.9% word error rate). Greedy decoding was as accurate as beam search (10.4% vs 11.0%) and about 30% faster, so it is the default. On music-only audio, 1.1.1 returns nothing in about 1 second, where 1.1.0 took about 15 seconds and invented text. These are desktop numbers; phones are slower, and the relative gains are what carry over.
 
 ## Project layout
 
