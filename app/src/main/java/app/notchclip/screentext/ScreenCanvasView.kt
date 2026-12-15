@@ -91,13 +91,30 @@ class ScreenCanvasView(context: Context, private val frame: Bitmap) : View(conte
     private var flashAt = 0L
     private val startedAt = SystemClock.uptimeMillis()
 
+    private var stopped = false
+    private val animators = ArrayList<ValueAnimator>(2)
+
     init {
         isFocusable = false
         contentDescription = "Frozen screen. Tap text to copy it."
-        ValueAnimator.ofFloat(0f, 1f).apply {
+        animators += ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 200; interpolator = DecelerateInterpolator()
             addUpdateListener { enter = it.animatedValue as Float; invalidate() }
-        }.start()
+        }.also { it.start() }
+    }
+
+    /** Called just before the window goes away: no more animation frames or touches. */
+    fun stop() {
+        stopped = true
+        animators.forEach { it.cancel() }
+        animators.clear()
+        flashId = -1
+        pending = emptySet()
+    }
+
+    override fun onDetachedFromWindow() {
+        stop()
+        super.onDetachedFromWindow()
     }
 
     fun setText(t: ScreenText) {
@@ -111,10 +128,11 @@ class ScreenCanvasView(context: Context, private val frame: Bitmap) : View(conte
             p.addRoundRect(r, 6 * d, 6 * d, Path.Direction.CW)
         }
         linePath = p
-        ValueAnimator.ofFloat(0f, 1f).apply {
+        if (stopped) return
+        animators += ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 220; interpolator = DecelerateInterpolator()
             addUpdateListener { reveal = it.animatedValue as Float; invalidate() }
-        }.start()
+        }.also { it.start() }
     }
 
     fun putRendered(r: RenderedBlock) { rendered[r.blockId] = r; invalidate() }
@@ -142,6 +160,8 @@ class ScreenCanvasView(context: Context, private val frame: Bitmap) : View(conte
     }
 
     override fun onDraw(canvas: Canvas) {
+        // Never draw a frame that is closing or already freed: that is a hard crash.
+        if (stopped || frame.isRecycled) return
         canvas.save()
         canvas.concat(toScreen)
         canvas.drawBitmap(frame, 0f, 0f, bitmapPaint)
@@ -247,6 +267,7 @@ class ScreenCanvasView(context: Context, private val frame: Bitmap) : View(conte
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (stopped) return false
         val t = text
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {

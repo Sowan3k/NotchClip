@@ -5,7 +5,6 @@
     android:description="@string/screen_text_a11y_description"
     android:summary="@string/screen_text_a11y_summary"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestAccessibilityButton"
     android:canRetrieveWindowContent="false"
     android:canTakeScreenshot="true"
     android:isAccessibilityTool="false"

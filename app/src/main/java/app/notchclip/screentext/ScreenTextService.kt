@@ -9,12 +9,14 @@ import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import app.notchclip.NotchClipApp
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
 /**
@@ -37,7 +40,8 @@ import kotlinx.coroutines.withContext
  */
 class ScreenTextService : AccessibilityService() {
 
-    private val scope = MainScope()
+    // A failure in Screen text work must never take the whole app down.
+    private val scope = MainScope() + CoroutineExceptionHandler { _, e -> Log.w(TAG, "screen text task failed: ${e.javaClass.simpleName}") }
     private val ocr = OcrEngine()
     private var overlay: ScreenTextOverlay? = null
     private var capturing = false
@@ -159,7 +163,8 @@ class ScreenTextService : AccessibilityService() {
         val o = ScreenTextOverlay(this, graph, hardware) {
             overlay = null
             setOverlayEvents(false)
-            hardware.recycle()
+            // The screenshot is not recycled by hand: the window may still draw one last frame
+            // with it. Dropping our references lets the system free it safely.
             // Keep the OCR model a little while for a quick second capture, then free its memory.
             releaseJob?.cancel()
             releaseJob = scope.launch { delay(OCR_KEEP_MS); ocr.close() }
@@ -167,7 +172,6 @@ class ScreenTextService : AccessibilityService() {
         try {
             o.show()
         } catch (e: Exception) {
-            hardware.recycle()
             fail("Couldn't show Screen text")
             return
         }
@@ -183,6 +187,7 @@ class ScreenTextService : AccessibilityService() {
                 val px = withContext(Dispatchers.Default) { IntArray(w * h).also { soft.getPixels(it, 0, w, 0, 0, w, h) } }
                 val text = runCatching { ocr.read(soft) }.getOrNull()
                 if (text == null) { o.onReadFailed(); return@launch }
+                if (!o.isShowing) return@launch
                 val middleHasText = text.words.any { it.box.centerY > h * 0.12f && it.box.centerY < h * 0.88f }
                 if (!middleHasText && withContext(Dispatchers.Default) { ColorSampler.looksBlank(px, w, h) }) {
                     // Protected apps (banking, DRM video) show up black in screenshots.
@@ -216,6 +221,7 @@ class ScreenTextService : AccessibilityService() {
         const val SHADE_DELAY_MS = 450L
         private const val MIN_INTERVAL_MS = 340L
         private const val OCR_KEEP_MS = 120_000L
+        private const val TAG = "NotchClipScreenText"
         private const val PROTECTED_MESSAGE = "This app doesn't allow screen capture"
 
         fun isSupported() = Build.VERSION.SDK_INT >= 30

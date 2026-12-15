@@ -320,6 +320,7 @@ private fun AboutSection() {
         Text("NotchClip ${BuildConfig.VERSION_NAME}", style = Nc.type.heading, color = c.ink)
         Spacer(Modifier.height(Space.s))
         Text("Speech to clipboard, on device.", style = Nc.type.body, color = c.inkSecondary)
+        CrashReport()
         Spacer(Modifier.height(Space.xl))
         SectionLabel("Open source")
         listOf(
@@ -337,3 +338,31 @@ private fun AboutSection() {
     }
 }
 
+
+/** Shown only after a crash: lets you copy the error trace to send it, or delete it. */
+@Composable
+private fun CrashReport() {
+    val ctx = LocalContext.current
+    val graph = rememberGraph()
+    var report by remember { mutableStateOf(app.notchclip.core.CrashLog.read(ctx)) }
+    val r = report ?: return
+    val c = Nc.colors
+    Spacer(Modifier.height(Space.xl))
+    SectionLabel("Last crash")
+    Spacer(Modifier.height(Space.s))
+    Text(
+        "NotchClip closed unexpectedly. The report below has only the error and where it happened in the code: no audio, screen text or transcripts. Copy it and send it to the developer to help fix it.",
+        style = Nc.type.caption, color = c.inkSecondary,
+    )
+    Spacer(Modifier.height(Space.s))
+    Text(r.lineSequence().drop(5).firstOrNull { it.isNotBlank() }?.take(160) ?: "", style = Nc.type.caption, color = c.ink)
+    Spacer(Modifier.height(Space.s))
+    Row {
+        TextAction("Copy report", {
+            val ok = graph.clipboard.write(r)
+            Toast.makeText(ctx, if (ok) "Crash report copied" else "Couldn't copy", Toast.LENGTH_SHORT).show()
+        })
+        Spacer(Modifier.width(Space.l))
+        TextAction("Delete", { app.notchclip.core.CrashLog.clear(ctx); report = null }, color = c.inkSecondary)
+    }
+}

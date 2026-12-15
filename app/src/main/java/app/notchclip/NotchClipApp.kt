@@ -36,6 +36,7 @@ class NotchClipApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        app.notchclip.core.CrashLog.install(this, BuildConfig.VERSION_NAME)
         graph = AppGraph(this)
         Notifications.createChannels(this)
         graph.appScope.launch {

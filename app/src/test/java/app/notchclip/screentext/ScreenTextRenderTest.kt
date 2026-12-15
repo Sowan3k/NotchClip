@@ -145,4 +145,33 @@ class ScreenTextRenderTest {
         }
         o.previewTranslated(blocks, "Spanish")
     }
+
+    /**
+     * The 1.3.0 crash: tap a block to copy it, close Screen text while the "copied" flash still
+     * animates, and the window draws one more frame after the screenshot was freed. Closing must
+     * leave nothing that can draw the old frame.
+     */
+    @Test fun copyThenCloseDoesNotDrawAFreedFrame() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val bounds = ctx.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        val w = bounds.width(); val h = bounds.height()
+        val d = ctx.resources.displayMetrics.density
+        val drawn = fakeScreen(w, h, d)
+        val text = ScreenText.build(drawn.raw, w, h)
+        val px = IntArray(w * h).also { drawn.bitmap.getPixels(it, 0, w, 0, 0, w, h) }
+        var closed = false
+        val overlay = ScreenTextOverlay(ctx, AppGraph(ctx), drawn.bitmap) { closed = true }
+        overlay.show()
+        overlay.onTextReady(text, px, w, h)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(400))
+        val root = overlay.windowRoot
+        overlay.onBlockTapped(text.blocks.first())          // copy + flash
+        overlay.dismiss(animated = false)                    // close mid-flash (power button, Back, tap outside)
+        assert(closed && !overlay.isShowing)
+        drawn.bitmap.recycle()                               // the system frees the screenshot
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, w, h)
+        root.draw(Canvas(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)))   // a late frame must not crash
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+    }
 }

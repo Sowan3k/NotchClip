@@ -120,8 +120,8 @@ fun ScreenTextSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Uni
             if (SystemAccess.canRequestTile) SystemAccess.requestScreenTextTile(ctx) { }
             else Toast.makeText(ctx, "Edit your Quick Settings and drag Screen text in.", Toast.LENGTH_LONG).show()
         }) }
-    ListRow("Accessibility button or shortcut",
-        subtitle = "Optional. In Android's settings for NotchClip Screen text, choose the floating button or the volume-key shortcut. Android runs these; you can change or remove them anytime.",
+    ListRow("Floating button on the screen edge?",
+        subtitle = "Screen text doesn't use Android's floating accessibility button. If one shows up, open this, then turn off the shortcut for NotchClip Screen text. Keep Screen text itself on.",
         icon = NcIcons.Assistant, onClick = { SystemAccess.openAccessibilityDetails(ctx) }) { Chevron() }
     ListRow("Try it on this screen", subtitle = if (running) "Opens Screen text over this page." else "Turn on Screen text access first.",
         icon = NcIcons.ScreenText, enabled = running, onClick = { ScreenTextService.instance?.trigger(150) })
@@ -151,7 +151,7 @@ fun ScreenTextSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Uni
         title = { Text("Turn on Screen text access?", style = Nc.type.heading, color = Nc.colors.ink) },
         text = {
             Text(
-                "Screen text uses an Android accessibility service for one thing: taking a screenshot when you start it from the tile or the accessibility button. " +
+                "Screen text uses an Android accessibility service for one thing: taking a screenshot when you start it from the Screen text tile. " +
                     "The text is read on this phone and shown so you can copy or translate it.\n\n" +
                     "It doesn't read app content, watch what you type, or keep the screenshot. Nothing is uploaded.\n\n" +
                     "On the next screen, open \"NotchClip Screen text\" and turn it on.",

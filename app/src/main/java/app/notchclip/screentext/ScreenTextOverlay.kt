@@ -30,11 +30,13 @@ import app.notchclip.MainActivity
 import app.notchclip.R
 import app.notchclip.core.AUTO_LANGUAGE
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
@@ -56,7 +58,7 @@ class ScreenTextOverlay(
 
     private val wm = context.getSystemService(WindowManager::class.java)
     private val d = context.resources.displayMetrics.density
-    private val scope = MainScope()
+    private val scope = MainScope() + CoroutineExceptionHandler { _, e -> android.util.Log.w("NotchClipScreenText", "overlay task failed: ${e.javaClass.simpleName}") }
     private val tm get() = graph.translation
     private val ui: Typeface = ResourcesCompat.getFont(context, R.font.geist_medium) ?: Typeface.DEFAULT
     private val uiStrong: Typeface = ResourcesCompat.getFont(context, R.font.geist_semibold) ?: Typeface.DEFAULT_BOLD
@@ -134,10 +136,12 @@ class ScreenTextOverlay(
         closing = true
         translateJob?.cancel()
         val finish = {
-            runCatching { wm.removeView(root) }
+            canvas.stop()
+            // Immediate removal: the window must be gone before anything else happens.
+            runCatching { wm.removeViewImmediate(root) }
             isShowing = false
             scope.cancel()
-            graph.appScope.launch { tm.release() }
+            graph.appScope.launch { runCatching { tm.release() } }
             onClosed()
         }
         if (animated) root.animate().alpha(0f).setDuration(130).withEndAction { finish() }.start() else finish()
@@ -265,7 +269,7 @@ class ScreenTextOverlay(
         pill.text = msg
         pill.animate().cancel()
         pill.translationY = -8 * d
-        pill.animate().alpha(1f).translationY(0f).setDuration(160).withEndAction {
+        pill.animate().alpha(1f).translationY(0f).setStartDelay(0).setDuration(160).withEndAction {
             pill.animate().alpha(0f).setStartDelay(1100).setDuration(220).start()
         }.start()
     }
