@@ -384,7 +384,7 @@ class NotchClipService : LifecycleService() {
             machine.dispatch(CaptureEvent.NoSpeechDetected)
             haptics.play(Haptics.Kind.FAIL, overlay.hapticView())
             scheduleDismiss(2_000)
-            graph.engine.scheduleRelease(if (armed) 300_000 else 90_000)
+            graph.engine.scheduleRelease(if (armed) 600_000 else 90_000)
             return
         }
         val now = System.currentTimeMillis()
@@ -411,7 +411,7 @@ class NotchClipService : LifecycleService() {
         machine.dispatch(CaptureEvent.Succeeded(id, text.take(120), copied))
         haptics.play(if (copied) Haptics.Kind.SUCCESS else Haptics.Kind.STOP, overlay.hapticView())
         scheduleDismiss(if (copied) 1_700 else 6_000)
-        graph.engine.scheduleRelease(if (armed) 300_000 else 90_000)
+        graph.engine.scheduleRelease(if (armed) 600_000 else 90_000)
     }
 
     private fun onOverlayTap() {

@@ -10,9 +10,12 @@ import app.notchclip.audio.WavWriter
 import app.notchclip.core.Accuracy
 import app.notchclip.model.ActiveModel
 import app.notchclip.transcribe.TimedSegment
+import app.notchclip.transcribe.TranscriptionException
 import app.notchclip.transcribe.WhisperEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -124,9 +127,21 @@ class CaptureSession(
         onAudioStopped(recordedMs)
         onProgress = progress
         progress(progress())
-        worker?.join()
+        // Safety net: transcription after stop never runs longer than this. Each native call
+        // also has its own time limit; this covers everything else.
+        val limitMs = FINISH_BASE_MS + recordedMs / 2
+        val finished = withTimeoutOrNull(limitMs) { worker?.join() } != null
+        if (!finished) {
+            queue.cancel()
+            engine.abort()
+            worker?.cancelAndJoin()
+        }
+        val result = synchronized(segments) { segments.sortedBy { it.startMs } }
+        // After a time-out, deliver what was finished rather than nothing.
+        if (!finished && result.isNotEmpty()) return result
         failure?.let { throw it }
-        return synchronized(segments) { segments.sortedBy { it.startMs } }
+        if (!finished) throw TranscriptionException("transcription took too long")
+        return result
     }
 
     /** Stops everything and deletes the temporary audio. */
@@ -141,6 +156,7 @@ class CaptureSession(
 
     companion object {
         private const val PROMPT_CHARS = 220
+        private const val FINISH_BASE_MS = 45_000L
 
         /** Re-transcribes a saved recording (retry after a failure). */
         suspend fun transcribeFile(

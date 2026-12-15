@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -19,6 +20,11 @@ namespace {
 struct Engine {
     whisper_context *ctx = nullptr;
     std::atomic<bool> abort{false};
+    // Time limit for the current whisper_full call. Whisper can loop on music or noise
+    // (repeated text, then up to five retries at higher temperature). Without a limit
+    // that took minutes on a phone and left the app stuck on "Transcribing".
+    std::chrono::steady_clock::time_point deadline{};
+    std::atomic<bool> timed_out{false};
 };
 
 std::atomic<bool> g_backends_loaded{false};
@@ -33,7 +39,12 @@ void quiet_log(enum ggml_log_level level, const char *text, void *) {
 
 bool abort_cb(void *user_data) {
     auto *engine = static_cast<Engine *>(user_data);
-    return engine->abort.load();
+    if (engine->abort.load()) return true;
+    if (std::chrono::steady_clock::now() > engine->deadline) {
+        engine->timed_out.store(true);
+        return true;
+    }
+    return false;
 }
 
 std::string jstring_to_std(JNIEnv *env, jstring s) {
@@ -146,8 +157,15 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
     auto *engine = reinterpret_cast<Engine *>(handle);
     if (engine == nullptr || engine->ctx == nullptr) return nullptr;
     engine->abort.store(false);
+    engine->timed_out.store(false);
 
     const jsize n = env->GetArrayLength(samples);
+    {
+        // Normal decoding takes a fraction of real time. 8 s plus 1.5x the audio length
+        // leaves room for slow phones and still ends a runaway loop.
+        const auto budget_ms = static_cast<long long>(8000 + 1.5 * (static_cast<double>(n) / 16.0));
+        engine->deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(budget_ms);
+    }
     std::vector<float> pcm(static_cast<size_t>(n));
     env->GetFloatArrayRegion(samples, 0, n, pcm.data());
 
@@ -184,6 +202,7 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
     // to the audio actually passed in cuts encoder time roughly in proportion for short
     // clips. A 3 s margin covers padding the voice detector adds; the floor keeps very
     // short clips on a window size Whisper handles reliably.
+#ifndef NC_FULL_AUDIO_CTX
     {
         const double seconds = static_cast<double>(n) / 16000.0;
         int ctx = static_cast<int>(seconds * 50.0) + 150;
@@ -191,6 +210,7 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
         if (ctx < 384) ctx = 384;
         if (ctx < 1500) p.audio_ctx = ctx;
     }
+#endif
     if (!vadPath.empty()) {
         p.vad = true;
         p.vad_model_path = vadPath.c_str();
@@ -206,8 +226,11 @@ Java_app_notchclip_transcribe_WhisperNative_transcribe(
 
     int rc = whisper_full(engine->ctx, p, pcm.data(), static_cast<int>(pcm.size()));
     if (rc != 0) {
-        LOGW("whisper_full failed: %d (aborted=%d)", rc, engine->abort.load() ? 1 : 0);
-        return nullptr;
+        // On a time-out, keep the segments finished before the limit; the rest is dropped.
+        // A user cancel or a real failure returns null.
+        const bool timed_out = engine->timed_out.load() && !engine->abort.load();
+        LOGW("whisper_full stopped: %d (timed_out=%d)", rc, timed_out ? 1 : 0);
+        if (!timed_out) return nullptr;
     }
 
     jclass segClass = env->FindClass("app/notchclip/transcribe/NativeSegment");

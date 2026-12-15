@@ -38,7 +38,12 @@ class HostPipelineTest {
             val c0 = System.nanoTime()
             val f0 = PcmMath.toWhisperFloat(c.samples, windowFrames = win)
             val f = if (padMs > 0) f0.copyOf(f0.size + padMs * 16) else f0
-            val out = ChunkTranscriber({ p, pr, v -> WhisperNative.transcribe(handle, p, 4, beam, pr, v) }).run(f, prev.takeLast(220).ifBlank { null }, vad.ifEmpty { null }) ?: emptyList()
+            val out = ChunkTranscriber({ p, pr, v ->
+                val k0 = System.nanoTime()
+                val r = WhisperNative.transcribe(handle, p, 4, beam, pr, v)
+                System.err.println("CALL ${wav.name} len=%.1fs vad=%b ms=%d segs=%d".format(p.size / 16000f, v != null, (System.nanoTime() - k0) / 1_000_000, r?.size ?: -1))
+                r
+            }).run(f, prev.takeLast(220).ifBlank { null }, vad.ifEmpty { null }) ?: emptyList()
             val off = c.startSample * 1000 / SpeechChunker.SAMPLE_RATE
             out.forEach { segs += TimedSegment(off + it.startMs, off + it.endMs, it.text, it.noSpeechProb) }
             prev += " " + out.joinToString(" ") { it.text.trim() }

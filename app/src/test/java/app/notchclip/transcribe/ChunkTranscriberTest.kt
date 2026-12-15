@@ -40,6 +40,16 @@ class ChunkTranscriberTest {
         assertEquals(1, calls)
     }
 
+    @Test fun musicIsNeverDecodedWithoutVoiceDetector() {
+        // Loud bursts with sound activity, like a Reel's music, where the detector finds no speech.
+        val music = FloatArray(16000 * 12) { i -> if ((i / 4000) % 2 == 0) (0.3 * sin(i * 0.05)).toFloat() else 0.001f * sin(i * 1.3f) }
+        val vads = ArrayList<String?>()
+        val t = ChunkTranscriber({ _, _, v -> vads += v; emptyArray() })
+        t.run(music, null, "vad")
+        assertTrue("every pass must use the voice detector", vads.all { it != null })
+        assertTrue("at most the first pass plus one gap pass", vads.size <= 2)
+    }
+
     @Test fun soundActivityDetectsSpeechLikeBursts() {
         val bursts = FloatArray(16000 * 4) { i -> if ((i / 8000) % 2 == 0) (0.05 * sin(i * 0.1)).toFloat() else 0.0005f * sin(i * 1.3f) }
         assertTrue(PcmMath.hasSoundActivity(bursts))
