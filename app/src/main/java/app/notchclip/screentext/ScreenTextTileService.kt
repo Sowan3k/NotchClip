@@ -23,7 +23,11 @@ class ScreenTextTileService : TileService() {
         tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_screen_text)
         tile.label = getString(R.string.screen_text_tile_label)
         tile.state = Tile.STATE_INACTIVE
-        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (on) "Copy & translate" else "Tap to set up"
+        if (Build.VERSION.SDK_INT >= 29) tile.subtitle = when {
+            on -> "Copy & translate"
+            ScreenTextService.isEnabled(this) -> "Stopped · tap to fix"
+            else -> "Tap to set up"
+        }
         tile.contentDescription = "Screen text, copy and translate what's on screen"
         tile.updateTile()
     }

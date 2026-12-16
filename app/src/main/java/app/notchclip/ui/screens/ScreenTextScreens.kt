@@ -53,6 +53,7 @@ import app.notchclip.ui.components.rememberGraph
 import app.notchclip.ui.theme.Nc
 import app.notchclip.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,20 +96,45 @@ fun ScreenTextSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Uni
         return
     }
 
+    // Android lists the service as on but isn't running it: HyperOS (and some other phones) closed
+    // NotchClip in the background and won't restart it. A short grace period covers normal start-up.
+    var stopped by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled, running, tick) {
+        stopped = false
+        if (enabled && !running) { delay(2500); stopped = true }
+    }
+
     SectionLabel("Access", Modifier.padding(horizontal = Space.page, vertical = Space.s))
     ListRow(
         "Screen text access",
         subtitle = when {
             enabled && running -> "On. NotchClip takes a screenshot only when you start Screen text."
+            enabled && stopped -> "Stopped. Android closed it in the background and didn't restart it."
             enabled -> "On. Starting…"
             else -> "Off. Android lists this under Accessibility as NotchClip Screen text."
         },
         icon = NcIcons.Shield,
         onClick = { if (enabled) SystemAccess.openAccessibilityDetails(ctx) else disclose = true },
-    ) { if (enabled) ValueText("On") else TextAction("Turn on", { disclose = true }) }
+    ) {
+        when {
+            enabled && stopped -> TextAction("Restart", { SystemAccess.openAccessibilityDetails(ctx) })
+            enabled -> ValueText("On")
+            else -> TextAction("Turn on", { disclose = true })
+        }
+    }
+    if (enabled && stopped) {
+        Note("To restart it: tap Restart, turn NotchClip Screen text off, then turn it on again. Then set up \"Keep it running\" below so it doesn't stop again.")
+    }
     if (!enabled) {
         Note("If Android says \"Restricted setting\": open App info, tap ⋮ at the top right, choose \"Allow restricted settings\", then turn Screen text on again. Android does this for apps installed from a file.")
         ListRow("App info", subtitle = "Where \"Allow restricted settings\" lives.", icon = NcIcons.Info, onClick = { SystemAccess.appDetails(ctx) }) { Chevron() }
+    }
+    if (enabled && SystemAccess.isXiaomi) {
+        SectionLabel("Keep it running", Modifier.padding(horizontal = Space.page, vertical = Space.s))
+        ListRow("Autostart and battery",
+            subtitle = "HyperOS closes background apps and blocks them from restarting. In App info, turn on Autostart and set Battery saver to No restrictions.",
+            icon = NcIcons.Battery, onClick = { SystemAccess.appDetails(ctx) }) { Chevron() }
+        Note("Also lock NotchClip in Recents: open Recents, press and hold NotchClip, then tap the lock. Clearing Recents then leaves Screen text running.")
     }
 
     SectionLabel("Start it", Modifier.padding(horizontal = Space.page, vertical = Space.s))
@@ -123,7 +149,11 @@ fun ScreenTextSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Uni
     ListRow("Floating button on the screen edge?",
         subtitle = "Screen text doesn't use Android's floating accessibility button. If one shows up, open this, then turn off the shortcut for NotchClip Screen text. Keep Screen text itself on.",
         icon = NcIcons.Assistant, onClick = { SystemAccess.openAccessibilityDetails(ctx) }) { Chevron() }
-    ListRow("Try it on this screen", subtitle = if (running) "Opens Screen text over this page." else "Turn on Screen text access first.",
+    ListRow("Try it on this screen", subtitle = when {
+            running -> "Opens Screen text over this page."
+            enabled && stopped -> "Restart Screen text access first."
+            else -> "Turn on Screen text access first."
+        },
         icon = NcIcons.ScreenText, enabled = running, onClick = { ScreenTextService.instance?.trigger(150) })
     Note("While Screen text is open: tap a block to copy it, drag across words to select, or use Copy all. Back, Close or a tap outside the text closes it.")
 

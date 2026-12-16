@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.3.1-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.3.2-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -14,7 +14,7 @@ Everything runs offline. Audio, screenshots and text never leave the phone, and 
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.3.1, 20.6 MB, SHA-256 `2e99a241e529b352ddacb1c4fceada0078bbebbcb3e348512bccbc9c154bd7c5`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.3.2, 20.6 MB, SHA-256 `bc9e8e3508f4e2a76353bc1c0ff9510f89a0383141bedfcc99b4bc9b0bd05ce3`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB free space. Screen text needs Android 11 or newer.
 
@@ -34,7 +34,11 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 
 ## Screen text: copy and translate what's on screen
 
-Start Screen text from its Quick Settings tile (Settings, then Screen text, then Add). Screen text doesn't use Android's floating accessibility button. If one appears on the edge of your screen, open Android Settings, then Accessibility, then NotchClip Screen text, and turn off its shortcut. Keep Screen text itself on. The screen freezes under a small dark bar:
+Start Screen text from its Quick Settings tile (Settings, then Screen text, then Add). Screen text doesn't use Android's floating accessibility button. If one appears on the edge of your screen, open Android Settings, then Accessibility, then NotchClip Screen text, and turn off its shortcut. Keep Screen text itself on.
+
+On Xiaomi, Redmi and POCO phones, HyperOS can close NotchClip in the background and then block Screen text from restarting. Android Accessibility then shows "Not working", and NotchClip shows "Stopped" with a Restart button. To prevent it, open NotchClip's App info, turn on Autostart and set Battery saver to No restrictions. Also lock NotchClip in Recents. NotchClip's Screen text settings link to these.
+
+The screen freezes under a small dark bar:
 
 - **Copy**: text lines stay bright while the rest dims. Tap a block to copy it, drag across words to select exactly what you want, or tap **Copy all**.
 - **Translate**: each block is translated on the phone and drawn over the original, on a patch of the original background colour, in a matching text colour and weight, sized to fit. Tap any translated block to copy it. The chip shows the languages; tap it to switch the target.

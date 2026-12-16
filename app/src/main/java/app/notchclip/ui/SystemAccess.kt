@@ -104,6 +104,11 @@ object SystemAccess {
 
     val canRequestTile: Boolean get() = Build.VERSION.SDK_INT >= 33
 
+    /** Xiaomi, Redmi and POCO phones (MIUI / HyperOS), which need Autostart for background services. */
+    val isXiaomi: Boolean get() = listOf(Build.MANUFACTURER, Build.BRAND).any {
+        it.equals("xiaomi", true) || it.equals("redmi", true) || it.equals("poco", true)
+    }
+
     /** Android 13+: one system dialog adds the tile. Result arrives through [onResult]. */
     fun requestTile(c: Context, onResult: (Boolean?) -> Unit) {
         if (Build.VERSION.SDK_INT < 33) { onResult(null); return }

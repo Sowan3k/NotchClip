@@ -85,6 +85,7 @@ fun SettingsScreen(nav: Navigator) {
             ListRow("Screen text", subtitle = when {
                 !app.notchclip.screentext.ScreenTextService.isSupported() -> "Needs Android 11 or newer"
                 screenOn -> "On · copy and translate what's on screen"
+                app.notchclip.screentext.ScreenTextService.isEnabled(LocalContext.current) -> "Stopped · tap to restart"
                 else -> "Copy and translate what's on screen"
             }, icon = NcIcons.ScreenText, onClick = { go(SettingsSection.SCREEN_TEXT) }) { Chevron() }
             ListRow("Shortcuts", subtitle = shortcutSummary(s), icon = NcIcons.Shake, onClick = { go(SettingsSection.SHORTCUTS) }) { Chevron() }

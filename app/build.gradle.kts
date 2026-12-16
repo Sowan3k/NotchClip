@@ -22,8 +22,8 @@ android {
         applicationId = "app.notchclip"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3.1"
+        versionCode = 7
+        versionName = "1.3.2"
 
         ndk {
             // ARM64 phones only, which keeps the download small (ML Kit's native libraries are
