@@ -102,10 +102,15 @@ jobs:
               echo "Version $OLD is already published; this build ($NEW) is not newer. Nothing to do."
               exit 0
             fi
+            NAME=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+            # First the APK, then latest.json naming that exact commit, so a cached latest.json
+            # always points to the file it describes.
             cp "$APK" download/NotchClip.apk
-            ANDROID_HOME="$ANDROID_HOME" scripts/update-latest-json.sh
-            git add download/NotchClip.apk download/latest.json
-            git commit -q -m "Publish NotchClip $(jq -r .versionName download/latest.json) [skip ci]"
+            git add download/NotchClip.apk
+            git commit -q -m "Publish NotchClip $NAME [skip ci]"
+            ANDROID_HOME="$ANDROID_HOME" scripts/update-latest-json.sh "$(git rev-parse HEAD)"
+            git add download/latest.json
+            git commit -q -m "Point latest.json at NotchClip $NAME [skip ci]"
             git push origin publish:main && exit 0
             sleep $((i * 5))
           done

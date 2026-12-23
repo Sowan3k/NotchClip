@@ -79,11 +79,11 @@ Settings, then Updates shows the status and has "Check now", "Update automatical
 
 ### How new versions get published
 
-Every change to the app merged into `main` is built by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)). The workflow runs the tests, builds the release, checks that it is signed with NotchClip's key (certificate SHA-256 `8cfd3d2e…5f41a23`), and commits the new `download/NotchClip.apk` and `download/latest.json`. Installed copies pick it up within a few hours. Changes to docs only don't trigger a build.
+Every change to the app merged into `main` is built by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)). The workflow runs the tests, builds the release, checks that it is signed with NotchClip's key (certificate SHA-256 `8cfd3d2e…5f41a23`), and commits the new `download/NotchClip.apk`, then `download/latest.json` pointing to that exact commit. Installed copies pick it up within a few hours. Changes to docs only don't trigger a build.
 
 The version code is 100 plus the number of commits on `main`, so every build is newer than the one before. The version name is the app version plus that code, for example `1.6.1 (113)`.
 
-The workflow needs four repository secrets, under Settings, then Secrets and variables, then Actions: `NOTCHCLIP_KEYSTORE_B64` (the release keystore, base64), `NOTCHCLIP_STORE_PASSWORD`, `NOTCHCLIP_KEY_ALIAS` and `NOTCHCLIP_KEY_PASSWORD`. GitHub encrypts them, never prints them in logs, and doesn't give them to pull requests from forks. Without them the workflow stops before building. You can also build and publish by hand: sign the release, copy it to `download/NotchClip.apk`, run `scripts/update-latest-json.sh`, and push both files.
+The workflow needs four repository secrets, under Settings, then Secrets and variables, then Actions: `NOTCHCLIP_KEYSTORE_B64` (the release keystore, base64), `NOTCHCLIP_STORE_PASSWORD`, `NOTCHCLIP_KEY_ALIAS` and `NOTCHCLIP_KEY_PASSWORD`. GitHub encrypts them, never prints them in logs, and doesn't give them to pull requests from forks. Without them the workflow stops before building. You can also build and publish by hand: sign the release, copy it to `download/NotchClip.apk` and commit it, then run `scripts/update-latest-json.sh <that commit>`, commit `download/latest.json` and push. `latest.json` points to the APK at that exact commit, so a briefly cached copy of it always matches the file it names.
 
 ## Build from source
 
