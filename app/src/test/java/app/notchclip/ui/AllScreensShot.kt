@@ -45,6 +45,11 @@ class AllScreensShot {
     @Test fun settings() = shot("settings") { app.notchclip.ui.screens.SettingsScreen(Navigator(Route.Settings)) }
     @Test fun onboarding() = shot("onboarding") { app.notchclip.ui.screens.OnboardingScreen(onDone = {}) }
     @Test fun about() = shot("about") { app.notchclip.ui.screens.SettingsSectionScreen(SettingsSection.ABOUT, Navigator(Route.Settings)) }
+    @Test fun historyPrivacyOn() {
+        val nc = androidx.test.core.app.ApplicationProvider.getApplicationContext<NotchClipApp>()
+        kotlinx.coroutines.runBlocking { nc.graph.settings.update { it.copy(historyRetentionDays = 45) } }
+        shot("history-privacy-on") { app.notchclip.ui.screens.SettingsSectionScreen(SettingsSection.HISTORY, Navigator(Route.Settings)) }
+    }
     @Test fun historyPrivacy() = shot("history-privacy") { app.notchclip.ui.screens.SettingsSectionScreen(SettingsSection.HISTORY, Navigator(Route.Settings)) }
     @Test fun capsule() = shot("capsule") { app.notchclip.ui.screens.SettingsSectionScreen(SettingsSection.CAPSULE, Navigator(Route.Settings)) }
 
