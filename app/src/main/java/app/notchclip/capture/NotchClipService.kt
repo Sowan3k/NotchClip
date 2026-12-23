@@ -236,7 +236,7 @@ class NotchClipService : LifecycleService() {
         if (!controller.hasMicPermission()) {
             showTransientError(ErrorReason.MIC_PERMISSION); return
         }
-        val model = graph.models.active.value
+        val model = graph.models.activeOrScanBlocking()
         if (model == null) {
             showTransientError(ErrorReason.MODEL_MISSING); return
         }
@@ -331,7 +331,7 @@ class NotchClipService : LifecycleService() {
 
     fun retry() {
         val wav = retryWav ?: return
-        val model = graph.models.active.value ?: return
+        val model = graph.models.activeOrScanBlocking() ?: return
         if (!machine.dispatch(CaptureEvent.RetryRequested)) return
         resultJob?.cancel()
         lifecycleScope.launch {

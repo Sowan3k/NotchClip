@@ -104,6 +104,20 @@ class ModelStore(
         _active.value = model
     }
 
+    /**
+     * The active model, scanning now if the startup scan hasn't found it yet. A tile, widget,
+     * shortcut or shake can arrive in a freshly started process before that scan finishes; it
+     * must not be mistaken for "no model installed". The scan only checks file sizes.
+     */
+    suspend fun activeOrScan(): ActiveModel? {
+        active.value?.let { return it }
+        refresh()
+        return active.value
+    }
+
+    /** [activeOrScan] for callers on the main thread that must decide right away. */
+    fun activeOrScanBlocking(): ActiveModel? = active.value ?: kotlinx.coroutines.runBlocking { activeOrScan() }
+
     suspend fun select(id: String) {
         settings.update { it.copy(modelId = id) }
         resolveActive()

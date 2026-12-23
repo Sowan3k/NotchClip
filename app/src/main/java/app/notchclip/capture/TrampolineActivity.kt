@@ -27,7 +27,7 @@ class TrampolineActivity : Activity() {
         val source = intent.getStringExtra(EXTRA_SOURCE)?.let { runCatching { TriggerSource.valueOf(it) }.getOrNull() }
             ?: if (intent.action == Intent.ACTION_ASSIST) TriggerSource.ASSIST else TriggerSource.SHORTCUT
 
-        val needsApp = !controller.hasMicPermission() || graph.models.active.value == null
+        val needsApp = !controller.hasMicPermission() || graph.models.activeOrScanBlocking() == null
         when {
             intent.action == ACTION_DISARM -> {
                 runBlocking { graph.settings.update { it.copy(readyMode = false) } }

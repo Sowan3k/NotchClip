@@ -13,6 +13,15 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// The version code counts commits on the branch, so every build merged to main is newer than the
+// last and installed copies can update to it (see download/latest.json). Without git: 11.
+val appVersionName = "1.6.1"
+val commitCount: Int? = runCatching {
+    providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }
+        .standardOutput.asText.get().trim().toInt()
+}.getOrNull()
+val appVersionCode = if (commitCount != null) 100 + commitCount else 11
+
 android {
     namespace = "app.notchclip"
     compileSdk = 36
@@ -22,8 +31,8 @@ android {
         applicationId = "app.notchclip"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.6.0"
+        versionCode = appVersionCode
+        versionName = if (commitCount != null) "$appVersionName ($appVersionCode)" else appVersionName
 
         ndk {
             // ARM64 phones are the priority. x86_64 keeps emulators and Chromebooks working.

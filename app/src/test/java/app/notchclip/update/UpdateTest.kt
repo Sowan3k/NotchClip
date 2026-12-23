@@ -52,8 +52,8 @@ class UpdateTest {
         val f = File("../download/latest.json").takeIf { it.isFile } ?: File("download/latest.json")
         val r = Release.parse(f.readText())
         assertNotNull("download/latest.json must parse", r)
-        assertEquals("latest.json must describe this build", BuildConfig.VERSION_CODE, r!!.versionCode)
-        assertEquals(BuildConfig.VERSION_NAME, r.versionName)
+        // It describes the last published build, which is never newer than the source.
+        assertTrue("latest.json is newer than the source", r!!.versionCode <= BuildConfig.VERSION_CODE)
     }
 
     // ---- Rules ---------------------------------------------------------------------------

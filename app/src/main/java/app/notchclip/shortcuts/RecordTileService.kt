@@ -72,7 +72,7 @@ class RecordTileService : TileService() {
         super.onClick()
         val graph = (application as NotchClipApp).graph
         val c = graph.controller
-        if (!c.hasMicPermission() || graph.models.active.value == null) {
+        if (!c.hasMicPermission() || graph.models.activeOrScanBlocking() == null) {
             launch(Intent(this, MainActivity::class.java))
             return
         }

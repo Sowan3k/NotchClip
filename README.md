@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.6.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-latest-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -12,7 +12,7 @@ Everything runs offline. Audio never leaves the phone, and nothing is uploaded a
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.6.0, 14.9 MB, SHA-256 `38f4da6bbbc84fcaa37f96c92fcc597627b1c3fabd9e23803e78116c096cc0ec`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (about 15 MB; the current version number and SHA-256 are in [`download/latest.json`](download/latest.json)). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Version 1.4.0 removes Screen text, the screen copy and translate feature that 1.3 added. Updating also removes it from Android's Accessibility settings.
 
@@ -77,7 +77,13 @@ The first time, Android asks you to allow NotchClip to install apps ("Allow from
 
 Settings, then Updates shows the status and has "Check now", "Update automatically" and "Only on Wi-Fi". Each update is about 15 MB. The check is an ordinary download from github.com and sends nothing about you, your recordings or your text.
 
-To publish a new version: build and sign the release, copy it to `download/NotchClip.apk`, run `scripts/update-latest-json.sh`, and push both files to `main`. Installed copies pick it up within a few hours.
+### How new versions get published
+
+Every change to the app merged into `main` is built by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml)). The workflow runs the tests, builds the release, checks that it is signed with NotchClip's key (certificate SHA-256 `8cfd3d2e…5f41a23`), and commits the new `download/NotchClip.apk` and `download/latest.json`. Installed copies pick it up within a few hours. Changes to docs only don't trigger a build.
+
+The version code is 100 plus the number of commits on `main`, so every build is newer than the one before. The version name is the app version plus that code, for example `1.6.1 (113)`.
+
+The workflow needs four repository secrets, under Settings, then Secrets and variables, then Actions: `NOTCHCLIP_KEYSTORE_B64` (the release keystore, base64), `NOTCHCLIP_STORE_PASSWORD`, `NOTCHCLIP_KEY_ALIAS` and `NOTCHCLIP_KEY_PASSWORD`. GitHub encrypts them, never prints them in logs, and doesn't give them to pull requests from forks. Without them the workflow stops before building. You can also build and publish by hand: sign the release, copy it to `download/NotchClip.apk`, run `scripts/update-latest-json.sh`, and push both files.
 
 ## Build from source
 

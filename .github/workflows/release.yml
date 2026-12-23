@@ -1,0 +1,116 @@
+# Builds, tests and signs NotchClip after every change to the app on main, then publishes the APK
+# and download/latest.json. Installed copies read latest.json and update themselves.
+#
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   NOTCHCLIP_KEYSTORE_B64     the release keystore (.jks), base64-encoded
+#   NOTCHCLIP_STORE_PASSWORD   keystore password
+#   NOTCHCLIP_KEY_ALIAS        key alias
+#   NOTCHCLIP_KEY_PASSWORD     key password
+# Secrets are encrypted by GitHub, never shown in logs, and not available to pull requests from forks.
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'scripts/update-latest-json.sh'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # The only key NotchClip updates may be signed with (SHA-256 of the certificate).
+      EXPECTED_CERT: 8cfd3d2e5ef697a2ed1f33a097f316dbfca10b80dc5f2b2219961934d5f41a23
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version code counts commits
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android build tools
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null
+          "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.31.6" > /dev/null
+
+      - name: Prepare the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NOTCHCLIP_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.NOTCHCLIP_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NOTCHCLIP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOTCHCLIP_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::The signing secrets are missing. Add the four NOTCHCLIP_* secrets in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Test
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build the release
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Check the signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -q "SHA-256 digest: $EXPECTED_CERT" \
+            || { echo "::error::The APK is not signed with NotchClip's key."; exit 1; }
+          "$BT/zipalign" -c -P 16 4 "$APK"
+
+      - name: Publish
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          NEW=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Publish on top of the newest main, so builds of quick successive merges never clash.
+          for i in 1 2 3 4; do
+            git fetch -q origin main
+            git checkout -q -B publish origin/main
+            OLD=$(jq -r .versionCode download/latest.json)
+            if [ "$NEW" -le "$OLD" ]; then
+              echo "Version $OLD is already published; this build ($NEW) is not newer. Nothing to do."
+              exit 0
+            fi
+            cp "$APK" download/NotchClip.apk
+            ANDROID_HOME="$ANDROID_HOME" scripts/update-latest-json.sh
+            git add download/NotchClip.apk download/latest.json
+            git commit -q -m "Publish NotchClip $(jq -r .versionName download/latest.json) [skip ci]"
+            git push origin publish:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
