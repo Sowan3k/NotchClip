@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 
 // The version code counts commits on the branch, so every build merged to main is newer than the
 // last and installed copies can update to it (see download/latest.json). Without git: 11.
-val appVersionName = "1.6.1"
+val appVersionName = "1.6.2"
 val commitCount: Int? = runCatching {
     providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }
         .standardOutput.asText.get().trim().toInt()

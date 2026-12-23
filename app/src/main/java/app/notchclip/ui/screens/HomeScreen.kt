@@ -138,6 +138,7 @@ fun HomeScreen(nav: Navigator) {
     val notifOk = remember(resumeTick) { SystemAccess.notificationsOn(ctx) }
     val ready = settings.readyMode && running
     val capsuleProblem by CapsuleHealth.problem.collectAsStateWithLifecycle()
+    val xiaomiBgPopups = remember(resumeTick) { SystemAccess.xiaomiBackgroundPopups(ctx) }
     // Entrance: header, status and panels rise in one after another while the field decodes.
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(560, easing = FastOutSlowInEasing)) }
@@ -269,7 +270,7 @@ fun HomeScreen(nav: Navigator) {
                     "Allow \"Display over other apps\" so the capsule with the timer and stop button shows near the camera. Recording still works without it.",
                     "Allow", { SystemAccess.openOverlaySettings(ctx) }, NcIcons.Notch,
                 )
-            } else if (settings.capsuleEnabled && capsuleProblem == CapsuleHealth.Problem.BLOCKED) {
+            } else if (settings.capsuleEnabled && (capsuleProblem == CapsuleHealth.Problem.BLOCKED || xiaomiBgPopups == false)) {
                 Notice(
                     "Your phone blocked the recording capsule",
                     if (SystemAccess.isXiaomi) "In Other permissions, allow \"Display pop-up window\" and \"Display pop-up windows while running in the background\" for NotchClip."

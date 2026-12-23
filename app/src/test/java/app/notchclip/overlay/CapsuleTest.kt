@@ -94,4 +94,27 @@ class CapsuleTest {
         assertEquals(1, taps)
         m.removeAll()
     }
+
+    /** If the capsule couldn't appear when recording began, it must still appear once it can. */
+    @Test fun capsuleRetriesDuringTheSameRecording() {
+        val m = manager()
+        val rec = CaptureState.Recording(TriggerSource.APP, SystemClock.elapsedRealtime())
+        ShadowSettings.setCanDrawOverlays(false)
+        m.render(rec, 0.3f)
+        assertEquals(0, capsuleWindows())
+        ShadowSettings.setCanDrawOverlays(true)
+        m.render(rec, 0.4f) // the next level update while still recording
+        assertEquals(1, capsuleWindows())
+        m.removeAll()
+    }
+
+    /** Placed by absolute position: Android must not shift it for system bars. */
+    @Test fun capsuleIgnoresSystemBarInsets() {
+        ShadowSettings.setCanDrawOverlays(true)
+        val m = manager()
+        m.render(CaptureState.Recording(TriggerSource.APP, SystemClock.elapsedRealtime()), 0.4f)
+        val p = windows().first().layoutParams as WindowManager.LayoutParams
+        assertEquals(0, p.fitInsetsTypes)
+        m.removeAll()
+    }
 }

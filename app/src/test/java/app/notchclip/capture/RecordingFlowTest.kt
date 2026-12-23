@@ -83,6 +83,8 @@ class RecordingFlowTest {
         val p = capsule()!!.layoutParams as WindowManager.LayoutParams
         assertEquals(0, p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
         assertTrue("capsule has no size", p.width > 0 && p.height > 0)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1500))
+        assertEquals(CapsuleHealth.Problem.NONE, CapsuleHealth.problem.value)
 
         // Stopping from the capsule ends the recording.
         app.graph.controller.stop()

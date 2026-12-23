@@ -266,9 +266,14 @@ private fun CapsuleSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -
         onClick = { runTest() },
     ) { if (s.capsuleEnabled) TextAction("Test", { runTest() }) }
     if (SystemAccess.isXiaomi) {
+        val bg = remember(tick) { SystemAccess.xiaomiBackgroundPopups(ctx) }
         ListRow(
             "HyperOS pop-up permissions",
-            subtitle = "On Xiaomi phones, open Other permissions and allow \"Display pop-up window\" and \"Display pop-up windows while running in the background\". Without them HyperOS hides the capsule.",
+            subtitle = when (bg) {
+                false -> "Off: HyperOS blocks NotchClip's pop-ups in the background, so the capsule can't show over other apps. Open Other permissions and allow \"Display pop-up window\" and \"Display pop-up windows while running in the background\"."
+                true -> "Background pop-ups are allowed. If the capsule still doesn't show, check \"Display pop-up window\" in Other permissions too."
+                null -> "On Xiaomi phones, open Other permissions and allow \"Display pop-up window\" and \"Display pop-up windows while running in the background\". Without them HyperOS hides the capsule."
+            },
             icon = NcIcons.Info,
             onClick = { SystemAccess.openXiaomiPermissions(ctx) },
         ) { Chevron() }

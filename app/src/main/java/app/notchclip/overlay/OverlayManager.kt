@@ -37,14 +37,24 @@ class OverlayManager(
         fun onEdgeHidden()
     }
 
-    private val wm = context.getSystemService(WindowManager::class.java)
     private val d = context.resources.displayMetrics.density
+
+    /**
+     * Android 11+: overlay windows are added through a window context, the way Android asks a
+     * service to add windows, so their size and insets are right. It is made once drawing over
+     * other apps is allowed; if the window context ever fails, the plain context is used instead.
+     */
+    private var overlayCtx: Context? = null
+    private val ui: Context get() = overlayCtx ?: if (canDraw()) overlayContext(context).also { overlayCtx = it } else context
+    private val wm: WindowManager get() = ui.getSystemService(WindowManager::class.java)
     private var settings = AppSettings()
 
     private var capsule: CapsuleView? = null
     private var capsuleParams: WindowManager.LayoutParams? = null
     private var capsuleAttached = false
     private var lastState: CaptureState = CaptureState.Uninitialized
+    /** The state the attached capsule is showing; null when it isn't on screen. */
+    private var shown: CaptureState? = null
 
     private var edge: EdgeHandleView? = null
     private var edgeParams: WindowManager.LayoutParams? = null
@@ -67,7 +77,6 @@ class OverlayManager(
     // ---- Capsule ---------------------------------------------------------------------
 
     fun render(state: CaptureState, level: Float) {
-        val prev = lastState
         lastState = state
         edge?.recording = state is CaptureState.Recording
         if (!settings.capsuleEnabled) return
@@ -77,7 +86,10 @@ class OverlayManager(
         }
         val view = ensureCapsule() ?: return
         if (state is CaptureState.Recording) view.pushLevel(level)
-        if (prev::class == state::class && state !is CaptureState.Copied) return
+        // Skip only when the capsule is on screen and already shows this state. If it couldn't
+        // appear before (no permission yet, or Android refused the window), try again now.
+        val prev = shown
+        if (capsuleAttached && prev != null && prev::class == state::class && state !is CaptureState.Copied) return
         when (state) {
             is CaptureState.Starting -> Unit
             is CaptureState.Recording -> view.showRecording(state.startedAtMs)
@@ -89,6 +101,7 @@ class OverlayManager(
             else -> view.hide()
         }
         if (view.mode != CapsuleView.Mode.HIDDEN) attachCapsule(view)
+        shown = if (capsuleAttached) state else null
         updateCapsuleTouchability(state)
     }
 
@@ -102,7 +115,7 @@ class OverlayManager(
 
     private fun ensureCapsule(): CapsuleView? {
         capsule?.let { return it }
-        val v = CapsuleView(context)
+        val v = CapsuleView(ui)
         v.showTimer = settings.capsuleTimer
         v.listener = object : CapsuleView.Listener {
             override fun onTap(mode: CapsuleView.Mode) = actions.onCapsuleTap()
@@ -124,7 +137,7 @@ class OverlayManager(
     }
 
     private fun capsuleLayout(widthPx: Int): WindowManager.LayoutParams {
-        val anchor = NotchGeometry.current(context, settings.capsuleAlign == CapsuleAlign.CAMERA, (6 * d).toInt(), widthPx / 2)
+        val anchor = NotchGeometry.current(ui, settings.capsuleAlign == CapsuleAlign.CAMERA, (6 * d).toInt(), widthPx / 2)
         val heightPx = (44 * d).toInt()
         val x = (anchor.centerX - widthPx / 2).coerceIn(0, (anchor.screenWidth - widthPx).coerceAtLeast(0))
         capsule?.setCenterX((anchor.centerX - x).toFloat())
@@ -144,6 +157,8 @@ class OverlayManager(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
+            // x and y are absolute screen positions; Android must not move the window for system bars.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
         }
     }
 
@@ -151,7 +166,15 @@ class OverlayManager(
         if (capsuleAttached) return
         val p = capsuleLayout(((v.requiredWidthPx + 15) / 16) * 16)
         try {
-            wm.addView(v, p)
+            try {
+                wm.addView(v, p)
+            } catch (e: Exception) {
+                // A window context that misbehaves on some phones: retry once the classic way.
+                if (overlayCtx == null || overlayCtx === context) throw e
+                Log.w(TAG, "window context refused the capsule (${e.javaClass.simpleName}); using the service context")
+                overlayCtx = context
+                wm.addView(v, p)
+            }
             capsuleParams = p
             capsuleAttached = true
             CapsuleHealth.ok()
@@ -192,6 +215,7 @@ class OverlayManager(
         if (capsuleAttached) runCatching { wm.removeViewImmediate(v) }
         capsuleAttached = false
         capsuleParams = null
+        shown = null
     }
 
     private fun removeCapsule() {
@@ -230,7 +254,7 @@ class OverlayManager(
 
     private fun showEdge() {
         if (edge != null) return
-        val v = EdgeHandleView(context)
+        val v = EdgeHandleView(ui)
         v.side = settings.edgeSide
         v.recording = lastState is CaptureState.Recording
         v.listener = object : EdgeHandleView.Listener {
@@ -279,9 +303,9 @@ class OverlayManager(
 
     private fun showNotch() {
         if (notch != null) return
-        val v = NotchTriggerView(context)
+        val v = NotchTriggerView(ui)
         v.onDoubleTap = { actions.onTrigger(TriggerSource.NOTCH_TRIGGER) }
-        val anchor = NotchGeometry.current(context, true, (2 * d).toInt(), (36 * d).toInt())
+        val anchor = NotchGeometry.current(ui, true, (2 * d).toInt(), (36 * d).toInt())
         val w = (72 * d).toInt()
         val p = WindowManager.LayoutParams(
             w, (24 * d).toInt(), windowType,
@@ -319,7 +343,19 @@ class OverlayManager(
         hideNotch()
     }
 
-    companion object { private const val TAG = "NotchClipOverlay" }
+    companion object {
+        private const val TAG = "NotchClipOverlay"
+
+        /** A context for overlay windows on the default display (Android 11+), or [base] if that fails. */
+        fun overlayContext(base: Context): Context {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return base
+            return runCatching {
+                val display = base.getSystemService(android.hardware.display.DisplayManager::class.java)
+                    .getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return base
+                base.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+            }.getOrElse { base }
+        }
+    }
 }
 
 /**

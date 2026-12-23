@@ -59,6 +59,22 @@ object SystemAccess {
         it.equals("xiaomi", true) || it.equals("redmi", true) || it.equals("poco", true)
     }
 
+    /**
+     * HyperOS / MIUI "Display pop-up windows while running in the background" (its app op 10021).
+     * true or false when the phone answers, null when it can't tell (other phones, or HyperOS
+     * refusing the question). Only a hint: it's read through an interface Xiaomi doesn't document.
+     */
+    fun xiaomiBackgroundPopups(c: Context): Boolean? {
+        if (!isXiaomi) return null
+        return runCatching {
+            val ops = c.getSystemService(android.app.AppOpsManager::class.java) ?: return null
+            val m = android.app.AppOpsManager::class.java.getMethod(
+                "checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java,
+            )
+            (m.invoke(ops, 10021, android.os.Process.myUid(), c.packageName) as Int) == android.app.AppOpsManager.MODE_ALLOWED
+        }.getOrNull()
+    }
+
     /** HyperOS "Other permissions" page for NotchClip, where its pop-up window switches live. Falls back to App info. */
     fun openXiaomiPermissions(c: Context) = launch(
         c,
