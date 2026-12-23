@@ -19,6 +19,7 @@ import app.notchclip.ui.AppRoot
 import app.notchclip.ui.Route
 import app.notchclip.ui.SystemAccess
 import app.notchclip.ui.theme.NotchClipTheme
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -42,6 +43,16 @@ class MainActivity : ComponentActivity() {
             val start = initial ?: return@setContent
             val settings by graph.settings.settings.collectAsStateWithLifecycle()
             NotchClipTheme(settings.theme) {
+                // Status and navigation bar icons follow the app's theme, not the phone's.
+                val dark = app.notchclip.ui.theme.Nc.colors.isDark
+                androidx.compose.runtime.LaunchedEffect(dark) {
+                    val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                    enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                    window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(
+                        (if (dark) app.notchclip.ui.theme.DarkColors else app.notchclip.ui.theme.LightColors).background.toArgb(),
+                    ))
+                }
                 AppRoot(if (start.onboardingDone) Route.Home else Route.Onboarding, openHistory)
             }
         }

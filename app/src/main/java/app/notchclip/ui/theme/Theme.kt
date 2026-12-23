@@ -1,5 +1,7 @@
 package app.notchclip.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -161,7 +163,7 @@ fun NotchClipTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val c = if (dark) DarkColors else LightColors
+    val c = animated(if (dark) DarkColors else LightColors)
     val scheme = if (dark) {
         darkColorScheme(
             primary = c.accent, onPrimary = c.onAccent, background = c.background, onBackground = c.ink,
@@ -180,4 +182,17 @@ fun NotchClipTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
     CompositionLocalProvider(LocalNc provides c) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
+}
+
+/** Switching light and dark fades every colour over a moment instead of flashing. */
+@Composable
+private fun animated(t: NcColors): NcColors {
+    @Composable fun a(c: Color, l: String) = animateColorAsState(c, tween(420), label = l).value
+    return NcColors(
+        background = a(t.background, "bg"), surface = a(t.surface, "surface"), surfaceSunken = a(t.surfaceSunken, "sunken"),
+        ink = a(t.ink, "ink"), inkSecondary = a(t.inkSecondary, "ink2"), inkTertiary = a(t.inkTertiary, "ink3"),
+        hairline = a(t.hairline, "hairline"), accent = a(t.accent, "accent"), accentPressed = a(t.accentPressed, "accentPressed"),
+        onAccent = a(t.onAccent, "onAccent"), accentSoft = a(t.accentSoft, "accentSoft"), positive = a(t.positive, "positive"),
+        warning = a(t.warning, "warning"), capsule = t.capsule, isDark = t.isDark,
+    )
 }

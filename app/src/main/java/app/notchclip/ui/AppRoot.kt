@@ -26,6 +26,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,19 +100,30 @@ fun AppRoot(start: Route, openHistory: Boolean) {
         AnimatedContent(
             targetState = nav.stack.size to nav.current,
             transitionSpec = {
-                // Between tabs: a quick cross-fade. Into and out of detail screens: a slide.
-                if (initialState.second in Tabs && targetState.second in Tabs) {
-                    fadeIn(tween(160)).togetherWith(fadeOut(tween(110)))
+                val from = initialState.second
+                val to = targetState.second
+                if (from in Tabs && to in Tabs) {
+                    // Between tabs: slide toward the tab you picked, so the bar and the page agree.
+                    val dir = if (Tabs.indexOf(to) > Tabs.indexOf(from)) 1 else -1
+                    (slideInHorizontally(spring(stiffness = 520f, dampingRatio = 0.9f)) { (it * 0.14f * dir).toInt() } + fadeIn(tween(220, delayMillis = 40)))
+                        .togetherWith(slideOutHorizontally(tween(220)) { (-it * 0.08f * dir).toInt() } + fadeOut(tween(150)))
+                } else if (targetState.first >= initialState.first) {
+                    // Opening a screen: it slides in over the current one, which steps back.
+                    ((slideInHorizontally(spring(stiffness = 480f, dampingRatio = 0.92f)) { (it * 0.32f).toInt() } + fadeIn(tween(200)))
+                        .togetherWith(scaleOut(tween(260), targetScale = 0.94f) + fadeOut(tween(220, delayMillis = 40))))
+                        .apply { targetContentZIndex = 1f }
                 } else {
-                    val forward = targetState.first >= initialState.first
-                    val dir = if (forward) 1 else -1
-                    (slideInHorizontally(spring(stiffness = 700f, dampingRatio = 0.9f)) { it / 6 * dir } + fadeIn(tween(180)))
-                        .togetherWith(slideOutHorizontally(tween(180)) { -it / 10 * dir } + fadeOut(tween(120)))
+                    // Going back: the screen slides away and the one below comes forward.
+                    ((scaleIn(spring(stiffness = 420f, dampingRatio = 0.92f), initialScale = 0.94f) + fadeIn(tween(220)))
+                        .togetherWith(slideOutHorizontally(tween(240)) { (it * 0.32f).toInt() } + fadeOut(tween(200))))
+                        .apply { targetContentZIndex = -1f }
                 }
             },
             label = "nav",
         ) { (_, route) ->
             CompositionLocalProvider(LocalBottomBarInset provides if (route in Tabs) NavBarReservedSpace else 0.dp) {
+            // Each screen is opaque, so a screen stepping back stays behind the one in front.
+            Box(Modifier.fillMaxSize().background(Nc.colors.background)) {
             when (route) {
                 Route.Onboarding -> OnboardingScreen(onDone = { nav.replaceAll(Route.Home) })
                 Route.Home -> HomeScreen(nav)
@@ -119,6 +132,7 @@ fun AppRoot(start: Route, openHistory: Boolean) {
                 Route.Settings -> SettingsScreen(nav)
                 is Route.Section -> SettingsSectionScreen(route.section, nav)
                 Route.Models -> ModelsScreen(onBack = null)
+            }
             }
             }
         }

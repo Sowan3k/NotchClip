@@ -50,7 +50,7 @@ data class AppSettings(
     val saveHistory: Boolean = true,
     val historyRetentionDays: Int = 0,
     val keepAudio: Boolean = false,
-    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val theme: ThemeMode = ThemeMode.DARK,
     val restoreAfterRestart: Boolean = true,
     val maxMinutes: Int = 15,
 )

@@ -28,6 +28,9 @@ object NcIcons {
     }
 
     val Back = icon("back", "M15 5l-7 7 7 7")
+    val Moon = icon("moon", "M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z")
+    val Sun = icon("sun", "M12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2z",
+        "M12 3v1.6M12 19.4V21M3 12h1.6M19.4 12H21M5.6 5.6l1.15 1.15M17.25 17.25l1.15 1.15M5.6 18.4l1.15-1.15M17.25 6.75l1.15-1.15")
     val Close = icon("close", "M6.5 6.5l11 11M17.5 6.5l-11 11")
     val History = icon("history", "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0", "M12 7.5V12l3 2")
     val Settings = icon("settings", "M4 7.5h9M19 7.5h1M4 16.5h3M13 16.5h7", "M13 7.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M7 16.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")

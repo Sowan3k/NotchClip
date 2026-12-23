@@ -7,7 +7,22 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import app.notchclip.core.ThemeMode
+import app.notchclip.ui.components.AsciiField
+import app.notchclip.ui.components.AsciiMode
+import app.notchclip.ui.components.ThemeToggle
+import app.notchclip.ui.components.asciiKnob
+import app.notchclip.ui.components.asciiQuiet
+import app.notchclip.ui.components.rememberAsciiAnchors
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,6 +136,21 @@ fun HomeScreen(nav: Navigator) {
     val overlayOk = remember(resumeTick) { SystemAccess.canDrawOverlays(ctx) }
     val notifOk = remember(resumeTick) { SystemAccess.notificationsOn(ctx) }
     val ready = settings.readyMode && running
+    // Entrance: header, status and panels rise in one after another while the field decodes.
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, tween(560, easing = FastOutSlowInEasing)) }
+    fun Modifier.rise(order: Int) = graphicsLayer {
+        val p = ((appear.value - order * 0.14f) / 0.6f).coerceIn(0f, 1f)
+        alpha = p
+        translationY = (1f - p) * 14.dp.toPx()
+    }
+    val btn = when {
+        active == null || !hasMic -> RecordButtonState.Disabled
+        state is CaptureState.Recording -> RecordButtonState.Recording
+        state.isBusy -> RecordButtonState.Working
+        else -> RecordButtonState.Idle
+    }
+    val anchors = rememberAsciiAnchors()
 
     Column(
         Modifier
@@ -130,46 +160,60 @@ fun HomeScreen(nav: Navigator) {
             .navigationBarsPadding()
             .padding(bottom = LocalBottomBarInset.current),
     ) {
-        // Header
-        Row(
-            Modifier.fillMaxWidth().padding(start = Space.page, end = Space.s, top = Space.s),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(painterResource(R.drawable.ic_mark), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(c.ink))
-            Spacer(Modifier.width(Space.s))
-            Text("NotchClip", style = Nc.type.heading, color = c.ink, modifier = Modifier.weight(1f).padding(vertical = Space.m).semantics { heading() })
-        }
-
-        // Status line
-        Row(Modifier.padding(horizontal = Space.page, vertical = Space.m), verticalAlignment = Alignment.CenterVertically) {
-            val (dot, text) = statusLine(c, state, ready, settings.shakeEnabled, active != null)
-            StatusDot(dot, pulsing = state is CaptureState.Recording)
-            Spacer(Modifier.width(Space.s))
-            Text(text, style = Nc.type.caption, color = c.inkSecondary)
-        }
-
-        // Record control
-        Column(
-            Modifier.fillMaxWidth().padding(top = Space.xxl, bottom = Space.xxxl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val btn = when {
-                active == null || !hasMic -> RecordButtonState.Disabled
-                state is CaptureState.Recording -> RecordButtonState.Recording
-                state.isBusy -> RecordButtonState.Working
-                else -> RecordButtonState.Idle
+        // Header, status and record control share one field of characters behind them.
+        Box(Modifier.fillMaxWidth()) {
+            val mode = when (btn) {
+                RecordButtonState.Recording -> AsciiMode.Recording
+                RecordButtonState.Working -> AsciiMode.Working
+                RecordButtonState.Disabled -> AsciiMode.Off
+                RecordButtonState.Idle -> AsciiMode.Idle
             }
-            LiveRecordButton(btn, onClick = {
-                when {
-                    active == null -> nav.push(Route.Models)
-                    else -> HomeActions.record(ctx, graph)
+            AsciiField(mode, anchors, level = { graph.controller.level.value }, modifier = Modifier.matchParentSize())
+            Column(Modifier.fillMaxWidth()) {
+                // Header
+                Row(
+                    Modifier.fillMaxWidth().padding(start = Space.page, end = Space.s, top = Space.s).rise(0),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(painterResource(R.drawable.ic_mark), null, Modifier.size(26.dp).asciiQuiet(anchors, "mark"), colorFilter = ColorFilter.tint(c.ink))
+                    Spacer(Modifier.width(Space.s))
+                    Text("NotchClip", style = Nc.type.heading, color = c.ink, modifier = Modifier.padding(vertical = Space.m).asciiQuiet(anchors, "title").semantics { heading() })
+                    Spacer(Modifier.weight(1f))
+                    val dark = c.isDark
+                    ThemeToggle(dark, modifier = Modifier.asciiQuiet(anchors, "theme"), onToggle = {
+                        graph.appScope.launch { graph.settings.update { it.copy(theme = if (dark) ThemeMode.LIGHT else ThemeMode.DARK) } }
+                    })
                 }
-            }, size = 96.dp)
-            Spacer(Modifier.height(Space.l))
-            StateCaption(state)
+
+                // Status line
+                Row(Modifier.padding(horizontal = Space.page, vertical = Space.m).rise(1).asciiQuiet(anchors, "status"), verticalAlignment = Alignment.CenterVertically) {
+                    val (dot, text) = statusLine(c, state, ready, settings.shakeEnabled, active != null)
+                    StatusDot(dot, pulsing = state is CaptureState.Recording)
+                    Spacer(Modifier.width(Space.s))
+                    Text(text, style = Nc.type.caption, color = c.inkSecondary)
+                }
+
+                // Record control
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    LiveRecordButton(btn, onClick = {
+                        when {
+                            active == null -> nav.push(Route.Models)
+                            else -> HomeActions.record(ctx, graph)
+                        }
+                    }, size = 96.dp, modifier = Modifier.asciiKnob(anchors))
+                    Spacer(Modifier.height(Space.l))
+                    StateCaption(state, Modifier.asciiQuiet(anchors, "caption"))
+                }
+            }
         }
 
-        Column(Modifier.padding(horizontal = Space.page), verticalArrangement = Arrangement.spacedBy(Space.m)) {
+        Column(
+            Modifier.padding(horizontal = Space.page).rise(2).animateContentSize(spring(stiffness = 500f, dampingRatio = 0.9f)),
+            verticalArrangement = Arrangement.spacedBy(Space.m),
+        ) {
             if (active == null) {
                 Notice(
                     "Speech model needed",
@@ -263,7 +307,7 @@ private fun statusLine(c: NcColors, state: CaptureState, ready: Boolean, shake: 
 }
 
 @Composable
-private fun StateCaption(state: CaptureState) {
+private fun StateCaption(state: CaptureState, modifier: Modifier = Modifier) {
     val c = Nc.colors
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(state) {
@@ -278,7 +322,11 @@ private fun StateCaption(state: CaptureState) {
             is CaptureState.Error -> "error"
             else -> "idle"
         },
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(tween(220, delayMillis = 60)) + slideInVertically(spring(stiffness = 600f, dampingRatio = 0.85f)) { it / 3 })
+                .togetherWith(fadeOut(tween(120)) + slideOutVertically(tween(160)) { -it / 4 })
+        },
         label = "caption",
     ) { key ->
         Box(Modifier.heightIn(min = 44.dp).padding(horizontal = Space.xxl), contentAlignment = Alignment.Center) {

@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.4.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.5.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -12,7 +12,7 @@ Everything runs offline. Audio never leaves the phone, and nothing is uploaded a
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.4.0, 14.9 MB, SHA-256 `2e46e1a04b09ba2218ebbfb68c6fb41e93f8806ef5c859847c8fc5e5187cf824`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.5.0, 14.9 MB, SHA-256 `ad2f7034aa7f11d44967dddcaa5c3215a261e1c406537ea1b38c91d9ca8b3603`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Version 1.4.0 removes Screen text, the screen copy and translate feature that 1.3 added. Updating also removes it from Android's Accessibility settings.
 
@@ -27,8 +27,12 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 - Voice activity detection (Silero VAD) skips silence and music, so silent clips never overwrite your clipboard.
 - History with search, pin, edit, share, export and retention settings.
 - Optional filler-word removal, paragraph breaks and "append to last copy" mode.
-- Light and dark themes in warm off-white and charcoal with a vermilion accent.
+- Dark mode by default, with a sun and moon button on the Transcribe screen to switch to the warm off-white light theme. Colours fade over when you switch.
+- An animated ASCII field behind the record button. Rings drift outward while idle, speed up, warm to the accent and swell with your voice while recording, and a beam sweeps round while transcribing. It holds still when Android's "Remove animations" setting is on.
+- Screens slide in the direction of the tab you pick, and detail screens slide over the one behind it.
 - A floating pill-shaped tab bar at the bottom with Transcribe, History, Model and Settings, so every main screen is one tap away.
+
+<p align="center"><img src="design/screenshots/home-dark.png" width="300" alt="Transcribe screen in dark mode with the ASCII field"> <img src="design/screenshots/hero-recording-dark.png" width="380" alt="ASCII field while recording"></p>
 
 <p align="center"><img src="design/screenshots/navbar-light.png" width="380" alt="Bottom tab bar, light theme"> <img src="design/screenshots/navbar-dark.png" width="380" alt="Bottom tab bar, dark theme"></p>
 
