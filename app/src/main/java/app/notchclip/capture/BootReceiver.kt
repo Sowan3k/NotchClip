@@ -3,6 +3,7 @@ package app.notchclip.capture
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.notchclip.BuildConfig
 import app.notchclip.NotchClipApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,14 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val app = context.applicationContext as NotchClipApp
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                    app.graph.updates.cleanUp()
+                    val v = app.graph.updates.takePendingVersion()
+                    if (v != null) {
+                        Notifications.createChannels(context)
+                        runCatching { Notifications.manager(context).notify(Notifications.ID_UPDATE, Notifications.updated(context, BuildConfig.VERSION_NAME)) }
+                    }
+                }
                 val s = app.graph.settings.current()
                 if (s.readyMode && s.restoreAfterRestart && s.onboardingDone && !app.graph.controller.isServiceRunning) {
                     Notifications.createChannels(context)

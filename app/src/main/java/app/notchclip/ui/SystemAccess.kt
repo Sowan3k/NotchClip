@@ -43,6 +43,15 @@ object SystemAccess {
         }
     }
 
+    /** Whether Android lets NotchClip install its own updates ("Install unknown apps"). */
+    fun canInstallUpdates(c: Context): Boolean = c.packageManager.canRequestPackageInstalls()
+
+    fun openInstallUpdatesSettings(c: Context) = launch(
+        c,
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}")),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")),
+    )
+
     fun appDetails(c: Context) = launch(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))
 
     /** Xiaomi, Redmi and POCO phones (MIUI / HyperOS), which add their own pop-up window permissions. */

@@ -53,6 +53,10 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     val restoreAfterRestart: Boolean = true,
     val maxMinutes: Int = 15,
+    /** Check GitHub for new versions and install them by themselves. */
+    val autoUpdate: Boolean = true,
+    /** Download updates only on Wi-Fi or another unmetered network. */
+    val updateWifiOnly: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -87,6 +91,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val theme = stringPreferencesKey("theme")
         val restore = booleanPreferencesKey("restore_after_restart")
         val maxMinutes = intPreferencesKey("max_minutes")
+        val autoUpdate = booleanPreferencesKey("auto_update")
+        val updateWifiOnly = booleanPreferencesKey("update_wifi_only")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, default: E): E =
@@ -120,6 +126,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             theme = enum(K.theme, d.theme),
             restoreAfterRestart = this[K.restore] ?: d.restoreAfterRestart,
             maxMinutes = this[K.maxMinutes] ?: d.maxMinutes,
+            autoUpdate = this[K.autoUpdate] ?: d.autoUpdate,
+            updateWifiOnly = this[K.updateWifiOnly] ?: d.updateWifiOnly,
         )
     }
 
@@ -157,6 +165,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.theme] = n.theme.name
             p[K.restore] = n.restoreAfterRestart
             p[K.maxMinutes] = n.maxMinutes
+            p[K.autoUpdate] = n.autoUpdate
+            p[K.updateWifiOnly] = n.updateWifiOnly
         }
     }
 }

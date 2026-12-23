@@ -20,9 +20,11 @@ object Notifications {
     const val CHANNEL_STANDBY = "standby"
     const val CHANNEL_DOWNLOAD = "download"
     const val CHANNEL_INFO = "info"
+    const val CHANNEL_UPDATES = "updates"
     const val ID_CAPTURE = 1
     const val ID_DOWNLOAD = 2
     const val ID_RESUME = 3
+    const val ID_UPDATE = 4
 
     fun manager(context: Context): NotificationManager = context.getSystemService(NotificationManager::class.java)
 
@@ -52,6 +54,12 @@ object Notifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_INFO, "Reminders", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "A quiet reminder to turn Ready mode back on after a restart."
+                setShowBadge(false)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_UPDATES, "App updates", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Tells you when a new NotchClip version was installed, or needs one tap to install."
                 setShowBadge(false)
             },
         )
@@ -156,6 +164,29 @@ object Notifications {
             .setContentTitle("NotchClip is paused")
             .setContentText("Tap to turn Ready mode back on.")
             .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .build()
+    }
+
+    fun updateConfirm(context: Context, version: String, confirm: PendingIntent): Notification =
+        NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_stat_notchclip)
+            .setContentTitle("NotchClip $version is ready")
+            .setContentText("Tap to install the update.")
+            .setContentIntent(confirm)
+            .setAutoCancel(true)
+            .build()
+
+    fun updated(context: Context, version: String): Notification {
+        val open = PendingIntent.getActivity(
+            context, 21, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_stat_notchclip)
+            .setContentTitle("NotchClip updated to $version")
+            .setContentIntent(open)
             .setAutoCancel(true)
             .setSilent(true)
             .build()

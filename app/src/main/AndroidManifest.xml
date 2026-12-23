@@ -12,8 +12,11 @@
     <!-- Draws the capsule near the camera notch on top of other apps. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Only for the one-time speech model download. Audio never leaves the phone. -->
+    <!-- For the one-time speech model download and for app updates from NotchClip's GitHub
+         repository. Audio and text never leave the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets NotchClip install its own updates (only builds signed like this one). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -94,6 +97,13 @@
         </service>
 
         <receiver android:name=".capture.ActionReceiver" android:exported="false" />
+
+        <!-- Updates: the result of an install, and a few checks a day for a new version. -->
+        <receiver android:name=".update.UpdateReceiver" android:exported="false" />
+        <service
+            android:name=".update.UpdateJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".capture.BootReceiver" android:exported="true">
             <intent-filter>

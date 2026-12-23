@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.5.1-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.6.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -12,7 +12,7 @@ Everything runs offline. Audio never leaves the phone, and nothing is uploaded a
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.5.1, 14.9 MB, SHA-256 `a539df5f7187fd42191bc6dc811bb6de275a1901a825f59e6c053318082774fa`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.6.0, 14.9 MB, SHA-256 `38f4da6bbbc84fcaa37f96c92fcc597627b1c3fabd9e23803e78116c096cc0ec`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Version 1.4.0 removes Screen text, the screen copy and translate feature that 1.3 added. Updating also removes it from Android's Accessibility settings.
 
@@ -26,6 +26,7 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 - Transcription runs in chunks while you record, so after stop only the last few seconds are left to process.
 - Voice activity detection (Silero VAD) skips silence and music, so silent clips never overwrite your clipboard.
 - History with search, pin, edit, share, export and retention settings.
+- Automatic updates from this repository, verified by checksum and signing key before they install.
 - Optional filler-word removal, paragraph breaks and "append to last copy" mode.
 - Dark mode by default, with a sun and moon button on the Transcribe screen to switch to the warm off-white light theme. Colours fade over when you switch.
 - An animated ASCII field behind the record button. Rings drift outward while idle, speed up, warm to the accent and swell with your voice while recording, and a beam sweeps round while transcribing. It holds still when Android's "Remove animations" setting is on.
@@ -53,7 +54,8 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 | Foreground service (microphone) | Lets the shake shortcut start the mic while another app is on screen. Android requires a notification for it. |
 | Notifications | Shows recording controls and the Ready mode notification. |
 | Display over other apps | Shows the notch capsule and the optional edge button. |
-| Internet | Downloads the speech model once, from Hugging Face. Recordings are never sent anywhere. |
+| Internet | Downloads the speech model once, from Hugging Face, and checks this GitHub repository for app updates. Recordings and text are never sent anywhere. |
+| Install unknown apps | Lets NotchClip install its own updates. It only installs builds from this repository that match `download/latest.json` and are signed with the same key. |
 | Run at startup | Offers to turn Ready mode back on after a reboot. It never starts the mic by itself. |
 
 NotchClip does not use Accessibility services, root, or the power, volume, screenshot or emergency shortcuts. It does not read your clipboard, and it does not log audio or transcript contents.
@@ -61,6 +63,21 @@ NotchClip does not use Accessibility services, root, or the power, volume, scree
 If you only use the tile or the widget, you can leave Ready mode off and no notification stays in the shade. Ready mode is only needed for the shake shortcut and the edge button. Its notification has its own "Ready mode" channel. Open Settings, then Reliability, then "Hide the Ready notification" to turn it off without hiding recording alerts.
 
 If NotchClip ever closes unexpectedly, Settings, then About shows a "Last crash" report with Copy and Delete buttons. It holds only the error and where it happened in the code: no audio or transcripts. It stays on the phone unless you copy it.
+
+## Automatic updates
+
+From version 1.6.0, NotchClip keeps itself up to date. Install 1.6.0 once from the Download button above; after that you don't need to download anything again.
+
+1. A few times a day, and whenever you open NotchClip, it reads [`download/latest.json`](download/latest.json) from this repository.
+2. If that file names a newer version, NotchClip downloads `download/NotchClip.apk` in the background.
+3. It installs the file only if its size and SHA-256 match `latest.json`, it is NotchClip with a higher version number, and it is signed with the same certificate as the installed app. Android also refuses any update signed with a different key.
+4. It installs while you're not recording. If NotchClip is open on screen, it waits and shows "Install now" on the Transcribe screen instead, because installing restarts the app.
+
+The first time, Android asks you to allow NotchClip to install apps ("Allow from this source"), and it may ask you to confirm the first update. After that, most phones install updates without asking. On Xiaomi phones HyperOS may still show its own confirmation. If Ready mode was on, a notification lets you turn it back on after the update.
+
+Settings, then Updates shows the status and has "Check now", "Update automatically" and "Only on Wi-Fi". Each update is about 15 MB. The check is an ordinary download from github.com and sends nothing about you, your recordings or your text.
+
+To publish a new version: build and sign the release, copy it to `download/NotchClip.apk`, run `scripts/update-latest-json.sh`, and push both files to `main`. Installed copies pick it up within a few hours.
 
 ## Build from source
 

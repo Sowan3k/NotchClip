@@ -82,4 +82,18 @@ class HomeLookShot {
         compose.mainClock.advanceTimeBy(2400)
         compose.onRoot().captureRoboImage("build/screenshots/home-dark.png")
     }
+
+    @Test fun updatesSettingsDark() {
+        assumeTrue(System.getenv("NC_SCREENSHOTS") != null)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            NotchClipTheme(ThemeMode.DARK) {
+                Box(Modifier.fillMaxSize().background(Nc.colors.background)) {
+                    app.notchclip.ui.screens.SettingsSectionScreen(app.notchclip.ui.screens.SettingsSection.UPDATES, Navigator(Route.Settings))
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(1500)
+        compose.onRoot().captureRoboImage("build/screenshots/settings-updates-dark.png")
+    }
 }

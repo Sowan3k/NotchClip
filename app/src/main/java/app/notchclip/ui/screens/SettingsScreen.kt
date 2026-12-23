@@ -42,6 +42,7 @@ import app.notchclip.ui.Navigator
 import app.notchclip.ui.Route
 import app.notchclip.ui.SystemAccess
 import app.notchclip.ui.components.Chevron
+import app.notchclip.ui.components.Fmt
 import app.notchclip.ui.components.ConfirmDialog
 import app.notchclip.ui.components.Hairline
 import app.notchclip.ui.components.ListRow
@@ -67,6 +68,7 @@ enum class SettingsSection(val title: String) {
     HISTORY("History & privacy"),
     RELIABILITY("Reliability"),
     APPEARANCE("Appearance"),
+    UPDATES("Updates"),
     ABOUT("About"),
 }
 
@@ -86,6 +88,8 @@ fun SettingsScreen(nav: Navigator) {
             ListRow("History & privacy", subtitle = if (s.saveHistory) "Saved on this phone only" else "Not saved", icon = NcIcons.Shield, onClick = { go(SettingsSection.HISTORY) }) { Chevron() }
             ListRow("Reliability", subtitle = "Battery, notifications, restart", icon = NcIcons.Battery, onClick = { go(SettingsSection.RELIABILITY) }) { Chevron() }
             ListRow("Appearance", subtitle = when (s.theme) { ThemeMode.SYSTEM -> "System"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" }, icon = NcIcons.Appearance, onClick = { go(SettingsSection.APPEARANCE) }) { Chevron() }
+            val upd by rememberGraph().updates.state.collectAsStateWithLifecycle()
+            ListRow("Updates", subtitle = updateSummary(upd, s.autoUpdate), icon = NcIcons.Download, onClick = { go(SettingsSection.UPDATES) }) { Chevron() }
             ListRow("About", subtitle = "Version ${BuildConfig.VERSION_NAME}", icon = NcIcons.Info, onClick = { go(SettingsSection.ABOUT) }) { Chevron() }
             Spacer(Modifier.height(Space.xxl))
         }
@@ -119,6 +123,7 @@ fun SettingsSectionScreen(section: SettingsSection, nav: Navigator) {
                 SettingsSection.APPEARANCE -> Column(Modifier.padding(Space.page)) {
                     Segmented(listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark"), s.theme, { v -> set { it.copy(theme = v) } })
                 }
+                SettingsSection.UPDATES -> UpdatesSection(s, ::set)
                 SettingsSection.ABOUT -> AboutSection()
             }
             Spacer(Modifier.height(Space.xxl))
@@ -395,4 +400,59 @@ private fun CrashReport() {
         Spacer(Modifier.width(Space.l))
         TextAction("Delete", { app.notchclip.core.CrashLog.clear(ctx); report = null }, color = c.inkSecondary)
     }
+}
+
+private fun updateSummary(u: app.notchclip.update.UpdateState, auto: Boolean): String = when (u) {
+    is app.notchclip.update.UpdateState.Available -> "Version ${u.release.versionName} available"
+    is app.notchclip.update.UpdateState.Downloading -> "Downloading ${u.release.versionName}"
+    is app.notchclip.update.UpdateState.Ready -> "Version ${u.release.versionName} ready to install"
+    is app.notchclip.update.UpdateState.Installing -> "Installing ${u.release.versionName}"
+    is app.notchclip.update.UpdateState.NeedsConfirm -> "Tap to finish installing ${u.release.versionName}"
+    else -> if (auto) "Automatic" else "Off"
+}
+
+@Composable
+private fun UpdatesSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -> Unit) {
+    val ctx = LocalContext.current
+    val graph = rememberGraph()
+    val scope = rememberCoroutineScope()
+    val u by graph.updates.state.collectAsStateWithLifecycle()
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val canInstall = remember(tick) { SystemAccess.canInstallUpdates(ctx) }
+    val checked = remember(u, tick) { graph.updates.lastCheckedAt }
+    val c = Nc.colors
+
+    Caption("NotchClip checks its GitHub page a few times a day and when you open it. New versions download in the background and install while you're not recording. Only versions signed by the same developer key are installed.")
+    val (title, detail) = when (val st = u) {
+        is app.notchclip.update.UpdateState.Checking -> "Checking…" to "Looking for a new version on GitHub."
+        is app.notchclip.update.UpdateState.UpToDate -> "Up to date" to "Version ${BuildConfig.VERSION_NAME} is the newest."
+        is app.notchclip.update.UpdateState.Available -> "Version ${st.release.versionName} available" to "Tap Download to get it now."
+        is app.notchclip.update.UpdateState.Downloading -> "Downloading ${st.release.versionName}" to "${(st.progress * 100).toInt()}% of ${"%.1f".format(st.release.size / 1e6)} MB"
+        is app.notchclip.update.UpdateState.Ready -> "Version ${st.release.versionName} is ready" to "Installs on its own when you leave NotchClip, or tap Install now. NotchClip restarts when it's done."
+        is app.notchclip.update.UpdateState.Installing -> "Installing ${st.release.versionName}…" to "NotchClip closes and restarts as the new version."
+        is app.notchclip.update.UpdateState.NeedsConfirm -> "Confirm the update" to "Android asked you to confirm installing ${st.release.versionName}. Tap Install to see that prompt again."
+        is app.notchclip.update.UpdateState.Failed -> "Update didn't finish" to st.message
+        else -> "Version ${BuildConfig.VERSION_NAME}" to (if (checked > 0) "Last checked ${Fmt.whenShort(checked)}." else "Not checked yet.")
+    }
+    ListRow(title, subtitle = detail, icon = NcIcons.Download) {
+        when (u) {
+            is app.notchclip.update.UpdateState.Ready, is app.notchclip.update.UpdateState.NeedsConfirm ->
+                TextAction("Install", { scope.launch { graph.updates.installReady() } })
+            is app.notchclip.update.UpdateState.Available ->
+                TextAction("Download", { scope.launch { graph.updates.run(app.notchclip.update.UpdatePolicy.Trigger.MANUAL) } })
+            is app.notchclip.update.UpdateState.Checking, is app.notchclip.update.UpdateState.Downloading, is app.notchclip.update.UpdateState.Installing -> Unit
+            else -> TextAction("Check now", { scope.launch { graph.updates.run(app.notchclip.update.UpdatePolicy.Trigger.MANUAL) } })
+        }
+    }
+    if (!canInstall) {
+        ListRow("Allow NotchClip to install updates", subtitle = "Android asks once. Turn on \"Allow from this source\" for NotchClip.",
+            icon = NcIcons.Shield, onClick = { SystemAccess.openInstallUpdatesSettings(ctx) }) { TextAction("Allow", { SystemAccess.openInstallUpdatesSettings(ctx) }) }
+    }
+    SwitchRow("Update automatically", s.autoUpdate, { v -> set { it.copy(autoUpdate = v) } },
+        subtitle = "Check, download and install new versions by themselves. Off: you check here yourself.")
+    SwitchRow("Only on Wi-Fi", s.updateWifiOnly, { v -> set { it.copy(updateWifiOnly = v) } }, enabled = s.autoUpdate,
+        subtitle = "Each update is about 15 MB.")
+    Caption("The check is an ordinary download from github.com. NotchClip sends nothing about you, your recordings or your text. Your phone may ask you to confirm the first update; after that most phones install updates without asking. If Ready mode was on, a notification lets you turn it back on after an update.")
+    if (checked > 0) Text("Last checked ${Fmt.whenShort(checked)}", style = Nc.type.caption, color = c.inkTertiary, modifier = Modifier.padding(horizontal = Space.page, vertical = Space.s))
 }

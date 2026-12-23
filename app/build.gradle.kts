@@ -22,8 +22,8 @@ android {
         applicationId = "app.notchclip"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.5.1"
+        versionCode = 11
+        versionName = "1.6.0"
 
         ndk {
             // ARM64 phones are the priority. x86_64 keeps emulators and Chromebooks working.

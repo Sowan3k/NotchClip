@@ -26,6 +26,7 @@ class AppGraph(val context: Context) {
     val models = ModelStore(context, settings, engine, appScope)
     val controller = CaptureController(context)
     val clipboard = ClipboardWriter(context)
+    val updates = app.notchclip.update.UpdateManager(context, settings, controller)
 }
 
 class NotchClipApp : Application() {
@@ -42,6 +43,12 @@ class NotchClipApp : Application() {
             cacheDir.listFiles { f: File -> f.name.startsWith("capture-") && f.name.endsWith(".wav") }?.forEach { it.delete() }
             val s = graph.settings.current()
             graph.history.applyRetention(s.historyRetentionDays)
+        }
+        graph.appScope.launch {
+            // Keep the background update check in step with Settings > Updates.
+            graph.settings.settings.collect { s ->
+                app.notchclip.update.UpdateJobService.sync(this@NotchClipApp, s.autoUpdate, s.updateWifiOnly)
+            }
         }
         graph.appScope.launch {
             graph.models.refresh()

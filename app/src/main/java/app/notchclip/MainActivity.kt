@@ -64,8 +64,20 @@ class MainActivity : ComponentActivity() {
         if (intent.action == ACTION_OPEN_HISTORY) openHistory = true
     }
 
+    override fun onStart() {
+        super.onStart()
+        app.notchclip.update.AppVisibility.onStart()
+    }
+
+    override fun onStop() {
+        app.notchclip.update.AppVisibility.onStop()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        // Looks for a new version at most every few hours; the download runs in the background.
+        (application as NotchClipApp).graph.let { g -> g.appScope.launch { g.updates.checkIfStale() } }
         // The app is visible: a good moment to (re)start Ready mode if the user left it on.
         // Android only lets the microphone service start while the app is in the foreground.
         val graph = (application as NotchClipApp).graph

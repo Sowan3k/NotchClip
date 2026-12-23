@@ -248,6 +248,20 @@ fun HomeScreen(nav: Navigator) {
                     NcSwitch(ready, null, enabled = active != null && hasMic)
                 }
             }
+            // A downloaded update waits here while the app is open, since installing restarts it.
+            val upd by graph.updates.state.collectAsStateWithLifecycle()
+            when (val st = upd) {
+                is app.notchclip.update.UpdateState.Ready, is app.notchclip.update.UpdateState.NeedsConfirm -> {
+                    val v = (st as? app.notchclip.update.UpdateState.Ready)?.release?.versionName
+                        ?: (st as app.notchclip.update.UpdateState.NeedsConfirm).release.versionName
+                    Notice(
+                        "NotchClip $v is ready",
+                        "It installs by itself after you leave the app. Install now restarts NotchClip as the new version.",
+                        "Install now", { graph.appScope.launch { graph.updates.installReady() } }, NcIcons.Download,
+                    )
+                }
+                else -> Unit
+            }
             // The capsule (timer and stop near the camera) fails quietly without these, so say so.
             if (settings.capsuleEnabled && !overlayOk) {
                 Notice(
