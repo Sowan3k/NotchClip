@@ -126,7 +126,3 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
-## Google ML Kit
-
-Text Recognition v2 (bundled Latin model), Language Identification and on-device Translation, used by Screen text. Provided by Google under the ML Kit Terms of Service: https://developers.google.com/ml-kit/terms. Translation language packs are downloaded from Google at your request and stored on the phone.

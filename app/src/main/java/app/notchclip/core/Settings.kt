@@ -53,15 +53,7 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val restoreAfterRestart: Boolean = true,
     val maxMinutes: Int = 15,
-    /** Screen text: translate into this ML Kit language code. */
-    val screenTarget: String = "en",
-    /** Screen text: source language code, or "auto" to detect it per block. */
-    val screenSource: String = AUTO_LANGUAGE,
-    /** Download translation packs only on Wi-Fi. */
-    val packsWifiOnly: Boolean = false,
 )
-
-const val AUTO_LANGUAGE = "auto"
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -95,9 +87,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val theme = stringPreferencesKey("theme")
         val restore = booleanPreferencesKey("restore_after_restart")
         val maxMinutes = intPreferencesKey("max_minutes")
-        val screenTarget = stringPreferencesKey("screen_target")
-        val screenSource = stringPreferencesKey("screen_source")
-        val packsWifiOnly = booleanPreferencesKey("packs_wifi_only")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, default: E): E =
@@ -131,9 +120,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             theme = enum(K.theme, d.theme),
             restoreAfterRestart = this[K.restore] ?: d.restoreAfterRestart,
             maxMinutes = this[K.maxMinutes] ?: d.maxMinutes,
-            screenTarget = this[K.screenTarget] ?: d.screenTarget,
-            screenSource = this[K.screenSource] ?: d.screenSource,
-            packsWifiOnly = this[K.packsWifiOnly] ?: d.packsWifiOnly,
         )
     }
 
@@ -171,9 +157,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.theme] = n.theme.name
             p[K.restore] = n.restoreAfterRestart
             p[K.maxMinutes] = n.maxMinutes
-            p[K.screenTarget] = n.screenTarget
-            p[K.screenSource] = n.screenSource
-            p[K.packsWifiOnly] = n.packsWifiOnly
         }
     }
 }

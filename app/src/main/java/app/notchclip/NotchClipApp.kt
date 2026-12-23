@@ -26,8 +26,6 @@ class AppGraph(val context: Context) {
     val models = ModelStore(context, settings, engine, appScope)
     val controller = CaptureController(context)
     val clipboard = ClipboardWriter(context)
-    /** Screen text translation. Created on first use so ML Kit loads only when needed. */
-    val translation by lazy { app.notchclip.screentext.TranslationManager() }
 }
 
 class NotchClipApp : Application() {

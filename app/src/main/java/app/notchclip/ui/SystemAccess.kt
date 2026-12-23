@@ -80,34 +80,7 @@ object SystemAccess {
         Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
     )
 
-    /** Opens NotchClip Screen text's own page in accessibility settings (Android 11+), else the list. */
-    fun openAccessibilityDetails(c: Context) = launch(
-        c,
-        Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-            .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(c, app.notchclip.screentext.ScreenTextService::class.java).flattenToString()),
-        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
-    )
-
-    /** Android 13+: one system dialog adds the Screen text tile. */
-    fun requestScreenTextTile(c: Context, onResult: (Boolean?) -> Unit) {
-        if (Build.VERSION.SDK_INT < 33) { onResult(null); return }
-        val sbm = c.getSystemService(StatusBarManager::class.java) ?: run { onResult(null); return }
-        sbm.requestAddTileService(
-            ComponentName(c, app.notchclip.screentext.ScreenTextTileService::class.java),
-            c.getString(R.string.screen_text_tile_label),
-            Icon.createWithResource(c, R.drawable.ic_tile_screen_text),
-            ContextCompat.getMainExecutor(c),
-        ) { code ->
-            onResult(code == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || code == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED)
-        }
-    }
-
     val canRequestTile: Boolean get() = Build.VERSION.SDK_INT >= 33
-
-    /** Xiaomi, Redmi and POCO phones (MIUI / HyperOS), which need Autostart for background services. */
-    val isXiaomi: Boolean get() = listOf(Build.MANUFACTURER, Build.BRAND).any {
-        it.equals("xiaomi", true) || it.equals("redmi", true) || it.equals("poco", true)
-    }
 
     /** Android 13+: one system dialog adds the tile. Result arrives through [onResult]. */
     fun requestTile(c: Context, onResult: (Boolean?) -> Unit) {

@@ -12,7 +12,7 @@
     <!-- Draws the capsule near the camera notch on top of other apps. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Only for the speech model and translation pack downloads. Audio and screen text never leave the phone. -->
+    <!-- Only for the one-time speech model download. Audio never leaves the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -45,8 +45,6 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="app.notchclip.OPEN_HISTORY" />
-                <action android:name="app.notchclip.OPEN_SCREEN_TEXT" />
-                <action android:name="app.notchclip.OPEN_LANGUAGE_PACKS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
@@ -93,62 +91,6 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
-        </service>
-
-        <!-- Screen text (Android 11+). An accessibility service used only to take a screenshot
-             when you start Screen text. Turned off until you enable it in Android settings. -->
-        <service
-            android:name=".screentext.ScreenTextService"
-            android:enabled="@bool/screen_text_supported"
-            android:exported="true"
-            android:label="@string/screen_text_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/screen_text_service" />
-        </service>
-
-        <service
-            android:name=".screentext.ScreenTextTileService"
-            android:enabled="@bool/screen_text_supported"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_screen_text"
-            android:label="@string/screen_text_tile_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <!-- Invisible. Starts Screen text from the tile, or from automation apps and launchers
-             that can open an activity (action app.notchclip.SCREEN_TEXT). -->
-        <activity
-            android:name=".screentext.ScreenTextLaunchActivity"
-            android:enabled="@bool/screen_text_supported"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:launchMode="singleInstance"
-            android:label="@string/screen_text_tile_label"
-            android:theme="@style/Theme.NotchClip.Trampoline">
-            <intent-filter>
-                <action android:name="app.notchclip.SCREEN_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <!-- ML Kit ships Google's usage-statistics uploader. Removing its only upload backend
-             means those statistics are deleted on the phone instead of sent. Screenshots and
-             text were never part of them; this keeps NotchClip free of any analytics. -->
-        <service
-            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-            android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
-                tools:node="remove" />
         </service>
 
         <receiver android:name=".capture.ActionReceiver" android:exported="false" />

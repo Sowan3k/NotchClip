@@ -22,14 +22,12 @@ android {
         applicationId = "app.notchclip"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.3.2"
+        versionCode = 8
+        versionName = "1.4.0"
 
         ndk {
-            // ARM64 phones only, which keeps the download small (ML Kit's native libraries are
-            // large). Build with -PwithX86=true to add x86_64 for emulators and Chromebooks.
-            abiFilters += listOf("arm64-v8a")
-            if (project.hasProperty("withX86")) abiFilters += "x86_64"
+            // ARM64 phones are the priority. x86_64 keeps emulators and Chromebooks working.
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
         externalNativeBuild {
             cmake {
@@ -132,10 +130,6 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
-    // Screen text: on-device OCR (bundled Latin model), language detection and translation.
-    implementation(libs.mlkit.text)
-    implementation(libs.mlkit.translate)
-    implementation(libs.mlkit.langid)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
