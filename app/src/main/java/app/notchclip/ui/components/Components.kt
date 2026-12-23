@@ -290,13 +290,22 @@ fun ThinProgress(fraction: Float?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NcSlider(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier, onChangeFinished: (() -> Unit)? = null) {
+fun NcSlider(
+    value: Float,
+    onChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onChangeFinished: (() -> Unit)? = null,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+) {
     val c = Nc.colors
     Slider(
         value = value,
         onValueChange = onChange,
         onValueChangeFinished = onChangeFinished,
         modifier = modifier,
+        valueRange = valueRange,
+        steps = steps,
         colors = SliderDefaults.colors(
             thumbColor = c.ink,
             activeTrackColor = c.ink,

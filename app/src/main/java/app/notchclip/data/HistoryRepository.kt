@@ -35,6 +35,11 @@ class HistoryRepository(context: Context, private val db: AppDatabase) {
         audioDir.listFiles()?.forEach { it.delete() }
     }
 
+    /** How many transcripts a [days] auto-delete setting would remove now. Pinned ones don't count. */
+    suspend fun countExpired(days: Int): Int = withContext(Dispatchers.IO) {
+        if (days <= 0) 0 else dao.countOlderThan(System.currentTimeMillis() - days * 24L * 3600_000L)
+    }
+
     /** Applies the auto-delete preference. Pinned transcripts are kept. */
     suspend fun applyRetention(days: Int) = withContext(Dispatchers.IO) {
         if (days <= 0) return@withContext

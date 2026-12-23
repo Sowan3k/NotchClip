@@ -31,6 +31,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.BuildConfig
+import kotlin.math.roundToInt
+import app.notchclip.core.Retention
 import app.notchclip.core.Accuracy
 import app.notchclip.core.AppSettings
 import app.notchclip.core.CapsuleAlign
@@ -320,15 +322,58 @@ private fun HistorySection(s: AppSettings, set: ((AppSettings) -> AppSettings) -
     var confirm by remember { mutableStateOf(false) }
     Caption("Everything stays on this phone. NotchClip has no account, no analytics and no ads, and it never uploads audio or text. Recordings are deleted right after transcription.")
     SwitchRow("Save history", s.saveHistory, { v -> set { it.copy(saveHistory = v) } })
-    Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
-        Text("Delete automatically", style = Nc.type.label, color = Nc.colors.ink)
-        Spacer(Modifier.height(Space.s))
-        Segmented(listOf(0 to "Never", 1 to "1 day", 7 to "7 days", 30 to "30 days"), s.historyRetentionDays, { v ->
-            set { it.copy(historyRetentionDays = v) }
-            scope.launch { graph.history.applyRetention(v) }
-        })
+
+    // Auto-delete: a switch, then a slider from 1 day to 3 months. Nothing is deleted while you
+    // drag; when you let go, NotchClip asks first if the new setting would remove transcripts.
+    val current = s.historyRetentionDays
+    var lastDays by remember { mutableIntStateOf(if (current > 0) Retention.clamp(current) else Retention.DEFAULT_DAYS) }
+    var local by remember(current) { mutableFloatStateOf((if (current > 0) Retention.clamp(current) else lastDays).toFloat()) }
+    var pending by remember { mutableStateOf<Pair<Int, Int>?>(null) } // days to that many deletions
+    fun request(days: Int) {
+        scope.launch {
+            val n = graph.history.countExpired(days)
+            if (n > 0) pending = days to n
+            else { lastDays = days; set { it.copy(historyRetentionDays = days) } }
+        }
     }
-    Caption("Pinned transcripts are kept.")
+    SwitchRow(
+        "Delete automatically", current > 0,
+        { on -> if (on) request(lastDays) else set { it.copy(historyRetentionDays = 0) } },
+        subtitle = if (current > 0) "Transcripts older than ${Retention.label(current)} are deleted. Pinned ones are kept."
+        else "Off. Transcripts stay until you delete them.",
+    )
+    if (current > 0) {
+        Column(Modifier.padding(horizontal = Space.page, vertical = Space.xs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Keep for", style = Nc.type.label, color = Nc.colors.inkSecondary, modifier = Modifier.weight(1f))
+                Text(Retention.label(local.roundToInt()), style = Nc.type.bodyStrong, color = Nc.colors.ink)
+            }
+            NcSlider(
+                local, { local = it },
+                valueRange = Retention.MIN_DAYS.toFloat()..Retention.MAX_DAYS.toFloat(),
+                steps = Retention.MAX_DAYS - Retention.MIN_DAYS - 1,
+                onChangeFinished = { val d = local.roundToInt(); if (d != current) request(d) },
+            )
+            Row {
+                Text("1 day", style = Nc.type.caption, color = Nc.colors.inkTertiary, modifier = Modifier.weight(1f))
+                Text("3 months", style = Nc.type.caption, color = Nc.colors.inkTertiary)
+            }
+        }
+    }
+    pending?.let { (days, n) ->
+        ConfirmDialog(
+            "Delete $n ${if (n == 1) "transcript" else "transcripts"}?",
+            "${if (n == 1) "It's" else "They're"} older than ${Retention.label(days)}. Pinned transcripts are kept.",
+            "Delete",
+            onConfirm = {
+                lastDays = days
+                set { it.copy(historyRetentionDays = days) }
+                scope.launch { graph.history.applyRetention(days) }
+                pending = null
+            },
+            onDismiss = { pending = null; local = (if (current > 0) current else lastDays).toFloat() },
+        )
+    }
     SwitchRow("Keep audio", s.keepAudio, { v -> set { it.copy(keepAudio = v) } }, subtitle = "Store the recording with each transcript. Off by default.")
     Hairline(Modifier.padding(vertical = Space.s))
     ListRow("Clear history", subtitle = "Delete every transcript now.", onClick = { confirm = true })

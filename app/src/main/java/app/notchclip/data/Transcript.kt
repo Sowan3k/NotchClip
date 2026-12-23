@@ -77,6 +77,9 @@ interface TranscriptDao {
     @Query("DELETE FROM transcripts WHERE pinned = 0 AND created_at < :before")
     suspend fun deleteOlderThan(before: Long): Int
 
+    @Query("SELECT COUNT(*) FROM transcripts WHERE pinned = 0 AND created_at < :before")
+    suspend fun countOlderThan(before: Long): Int
+
     @Query("DELETE FROM transcripts")
     suspend fun clear()
 }
