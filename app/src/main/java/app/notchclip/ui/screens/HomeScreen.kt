@@ -17,6 +17,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
 import app.notchclip.core.ThemeMode
+import app.notchclip.overlay.CapsuleHealth
 import app.notchclip.ui.components.AsciiField
 import app.notchclip.ui.components.AsciiMode
 import app.notchclip.ui.components.ThemeToggle
@@ -136,6 +137,7 @@ fun HomeScreen(nav: Navigator) {
     val overlayOk = remember(resumeTick) { SystemAccess.canDrawOverlays(ctx) }
     val notifOk = remember(resumeTick) { SystemAccess.notificationsOn(ctx) }
     val ready = settings.readyMode && running
+    val capsuleProblem by CapsuleHealth.problem.collectAsStateWithLifecycle()
     // Entrance: header, status and panels rise in one after another while the field decodes.
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(560, easing = FastOutSlowInEasing)) }
@@ -246,11 +248,19 @@ fun HomeScreen(nav: Navigator) {
                     NcSwitch(ready, null, enabled = active != null && hasMic)
                 }
             }
-            if (ready && settings.capsuleEnabled && !overlayOk) {
+            // The capsule (timer and stop near the camera) fails quietly without these, so say so.
+            if (settings.capsuleEnabled && !overlayOk) {
                 Notice(
-                    "Capsule can't appear over other apps",
-                    "Allow \"Display over other apps\" so the recording capsule shows near the camera. Recording still works without it.",
+                    "Recording capsule is off",
+                    "Allow \"Display over other apps\" so the capsule with the timer and stop button shows near the camera. Recording still works without it.",
                     "Allow", { SystemAccess.openOverlaySettings(ctx) }, NcIcons.Notch,
+                )
+            } else if (settings.capsuleEnabled && capsuleProblem == CapsuleHealth.Problem.BLOCKED) {
+                Notice(
+                    "Your phone blocked the recording capsule",
+                    if (SystemAccess.isXiaomi) "In Other permissions, allow \"Display pop-up window\" and \"Display pop-up windows while running in the background\" for NotchClip."
+                    else "Android refused to show the capsule near the camera. Check that \"Display over other apps\" is allowed for NotchClip.",
+                    "Open", { if (SystemAccess.isXiaomi) SystemAccess.openXiaomiPermissions(ctx) else SystemAccess.openOverlaySettings(ctx) }, NcIcons.Notch,
                 )
             }
             if (ready && !notifOk) {

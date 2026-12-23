@@ -3,7 +3,7 @@
 <p align="center"><img src="design/NotchClip-Logo.svg" width="96" alt="NotchClip logo"></p>
 
 <p align="center">
-  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.5.0-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+  <a href="https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk"><img src="https://img.shields.io/badge/Download%20APK-v1.5.1-D6452B?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 </p>
 
 NotchClip turns speech into clipboard text on Android. While a Reel or Short plays in any app, you shake the phone (or tap the Quick Settings tile, the edge button or the notification) and NotchClip starts listening. A small capsule appears at the top of the screen near the camera notch, and the other app keeps playing. Shake again or tap the capsule to stop. NotchClip transcribes the speech on the phone, copies the text, shows "Copied" and the capsule disappears.
@@ -12,7 +12,7 @@ Everything runs offline. Audio never leaves the phone, and nothing is uploaded a
 
 ## Download
 
-Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.5.0, 14.9 MB, SHA-256 `ad2f7034aa7f11d44967dddcaa5c3215a261e1c406537ea1b38c91d9ca8b3603`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
+Tap the **Download APK** button above, or use [this direct link](https://github.com/Sowan3k/NotchClip/raw/main/download/NotchClip.apk) (version 1.5.1, 14.9 MB, SHA-256 `a539df5f7187fd42191bc6dc811bb6de275a1901a825f59e6c053318082774fa`). Open the file on your phone and allow installing from your browser or file manager when Android asks. On first launch the app guides you through picking a speech model (about 148 MB for the recommended one), microphone access and the shortcuts.
 
 Version 1.4.0 removes Screen text, the screen copy and translate feature that 1.3 added. Updating also removes it from Android's Accessibility settings.
 
@@ -21,7 +21,7 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 ## Features
 
 - Start and stop from a shake, the Quick Settings tile, a home screen widget, app shortcuts, an edge button, the notification, or the assistant gesture.
-- A notch capsule that shows recording, transcribing and copied states, with a live level and timer.
+- A notch capsule that shows recording, transcribing and copied states, with a live level and timer. Tap it to stop and copy. It needs "Display over other apps"; on Xiaomi phones also allow "Display pop-up window" and "Display pop-up windows while running in the background" in Other permissions. Settings, then Notch capsule has a "Test the capsule" button, and the Transcribe screen says when the capsule can't appear.
 - Local transcription with whisper.cpp (English models: base.en, base.en q5_1 and small.en q5_1).
 - Transcription runs in chunks while you record, so after stop only the last few seconds are left to process.
 - Voice activity detection (Silero VAD) skips silence and music, so silent clips never overwrite your clipboard.

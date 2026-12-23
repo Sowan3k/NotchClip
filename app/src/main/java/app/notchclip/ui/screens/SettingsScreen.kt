@@ -228,6 +228,46 @@ private fun CapsuleSection(s: AppSettings, set: ((AppSettings) -> AppSettings) -
     if (s.capsuleEnabled && !overlay) {
         ListRow("Allow display over other apps", subtitle = "Needed for the capsule. Recording works without it.", onClick = { SystemAccess.openOverlaySettings(ctx) }) { TextAction("Allow", { SystemAccess.openOverlaySettings(ctx) }) }
     }
+    // A capsule shown from here, the same way a recording shows it, so you can see it works.
+    val graph = rememberGraph()
+    val tester = remember {
+        app.notchclip.overlay.OverlayManager(ctx.applicationContext, graph, object : app.notchclip.overlay.OverlayManager.Actions {
+            override fun onCapsuleTap() = Unit
+            override fun onCapsuleCancel() = Unit
+            override fun onCapsuleStop() = Unit
+            override fun onTrigger(source: app.notchclip.core.TriggerSource) = Unit
+            override fun onEdgeMoved(yFraction: Float) = Unit
+            override fun onEdgeHidden() = Unit
+        })
+    }
+    DisposableEffect(Unit) { onDispose { tester.removeAll() } }
+    var testResult by remember { mutableStateOf<String?>(null) }
+    fun runTest() {
+        tester.applySettings(s)
+        testResult = when (tester.preview()) {
+            app.notchclip.overlay.CapsuleHealth.Problem.NONE ->
+                "Shown at the top. If you didn't see it, your phone hid it: check the pop-up permissions below."
+            app.notchclip.overlay.CapsuleHealth.Problem.NO_PERMISSION ->
+                "Not shown: \"Display over other apps\" is off. Tap Allow above."
+            app.notchclip.overlay.CapsuleHealth.Problem.BLOCKED ->
+                "Not shown: Android refused the window (${app.notchclip.overlay.CapsuleHealth.blockedBy ?: "unknown"})."
+        }
+    }
+    ListRow(
+        "Test the capsule",
+        subtitle = testResult ?: "Shows it next to the camera for a few seconds, like during a recording.",
+        icon = NcIcons.Notch,
+        enabled = s.capsuleEnabled,
+        onClick = { runTest() },
+    ) { if (s.capsuleEnabled) TextAction("Test", { runTest() }) }
+    if (SystemAccess.isXiaomi) {
+        ListRow(
+            "HyperOS pop-up permissions",
+            subtitle = "On Xiaomi phones, open Other permissions and allow \"Display pop-up window\" and \"Display pop-up windows while running in the background\". Without them HyperOS hides the capsule.",
+            icon = NcIcons.Info,
+            onClick = { SystemAccess.openXiaomiPermissions(ctx) },
+        ) { Chevron() }
+    }
     SwitchRow("Show timer", s.capsuleTimer, { v -> set { it.copy(capsuleTimer = v) } }, enabled = s.capsuleEnabled)
     Column(Modifier.padding(horizontal = Space.page, vertical = Space.s)) {
         Text("Position", style = Nc.type.label, color = Nc.colors.ink)

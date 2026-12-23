@@ -3,6 +3,7 @@ package app.notchclip.overlay
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -69,7 +70,11 @@ class OverlayManager(
         val prev = lastState
         lastState = state
         edge?.recording = state is CaptureState.Recording
-        if (!settings.capsuleEnabled || !canDraw()) return
+        if (!settings.capsuleEnabled) return
+        if (!canDraw()) {
+            if (state is CaptureState.Recording) CapsuleHealth.noPermission()
+            return
+        }
         val view = ensureCapsule() ?: return
         if (state is CaptureState.Recording) view.pushLevel(level)
         if (prev::class == state::class && state !is CaptureState.Copied) return
@@ -149,8 +154,10 @@ class OverlayManager(
             wm.addView(v, p)
             capsuleParams = p
             capsuleAttached = true
+            CapsuleHealth.ok()
         } catch (e: Exception) {
             Log.w(TAG, "overlay not shown: ${e.javaClass.simpleName}")
+            CapsuleHealth.blocked(e)
         }
     }
 
@@ -191,6 +198,28 @@ class OverlayManager(
         detachCapsule()
         capsule = null
     }
+
+    /**
+     * Settings' "Test the capsule": shows it next to the camera for a few seconds, the same way a
+     * recording does, without recording anything. It ignores touches. Returns what went wrong.
+     */
+    fun preview(): CapsuleHealth.Problem {
+        if (!canDraw()) { CapsuleHealth.noPermission(); return CapsuleHealth.Problem.NO_PERMISSION }
+        val v = ensureCapsule() ?: return CapsuleHealth.Problem.BLOCKED
+        detachCapsule()
+        v.showRecording(SystemClock.elapsedRealtime())
+        attachCapsule(v)
+        if (!capsuleAttached) return CapsuleHealth.problem.value
+        updateCapsuleTouchability(CaptureState.Uninitialized)
+        v.removeCallbacks(previewDone)
+        v.removeCallbacks(previewHide)
+        v.postDelayed(previewDone, 2_400)
+        v.postDelayed(previewHide, 3_900)
+        return CapsuleHealth.Problem.NONE
+    }
+
+    private val previewDone = Runnable { capsule?.showSuccess("Capsule works") }
+    private val previewHide = Runnable { capsule?.hide() }
 
     // ---- Idle shortcuts --------------------------------------------------------------
 
@@ -291,4 +320,22 @@ class OverlayManager(
     }
 
     companion object { private const val TAG = "NotchClipOverlay" }
+}
+
+/**
+ * Whether the capsule could be shown the last time it was needed. The app reads this to explain
+ * a missing capsule instead of failing silently. It holds no content, only the reason.
+ */
+object CapsuleHealth {
+    enum class Problem { NONE, NO_PERMISSION, BLOCKED }
+
+    private val _problem = kotlinx.coroutines.flow.MutableStateFlow(Problem.NONE)
+    val problem: kotlinx.coroutines.flow.StateFlow<Problem> = _problem
+    /** The kind of error Android gave when it refused the window, e.g. BadTokenException. */
+    @Volatile var blockedBy: String? = null
+        private set
+
+    internal fun ok() { blockedBy = null; _problem.value = Problem.NONE }
+    internal fun noPermission() { _problem.value = Problem.NO_PERMISSION }
+    internal fun blocked(e: Throwable) { blockedBy = e.javaClass.simpleName; _problem.value = Problem.BLOCKED }
 }

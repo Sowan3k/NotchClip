@@ -45,6 +45,20 @@ object SystemAccess {
 
     fun appDetails(c: Context) = launch(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))
 
+    /** Xiaomi, Redmi and POCO phones (MIUI / HyperOS), which add their own pop-up window permissions. */
+    val isXiaomi: Boolean get() = listOf(Build.MANUFACTURER, Build.BRAND).any {
+        it.equals("xiaomi", true) || it.equals("redmi", true) || it.equals("poco", true)
+    }
+
+    /** HyperOS "Other permissions" page for NotchClip, where its pop-up window switches live. Falls back to App info. */
+    fun openXiaomiPermissions(c: Context) = launch(
+        c,
+        Intent("miui.intent.action.APP_PERM_EDITOR")
+            .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+            .putExtra("extra_pkgname", c.packageName),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")),
+    )
+
     fun openOverlaySettings(c: Context) = launch(
         c,
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")),
