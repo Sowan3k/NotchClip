@@ -25,11 +25,12 @@ Requirements: Android 8.0 or newer, a 64-bit phone (arm64), and about 300 MB fre
 - Local transcription with whisper.cpp (English models: base.en, base.en q5_1 and small.en q5_1).
 - Transcription runs in chunks while you record, so after stop only the last few seconds are left to process.
 - Voice activity detection (Silero VAD) skips silence and music, so silent clips never overwrite your clipboard.
-- History with search, pin, edit, share, export and retention settings.
+- History with search, pin, edit, share and export. Auto-delete is a slider from 1 day to 3 months (or off); NotchClip asks before a new setting deletes anything. Pinned transcripts are always kept.
 - Automatic updates from this repository, verified by checksum and signing key before they install.
 - Optional filler-word removal, paragraph breaks and "append to last copy" mode.
 - Dark mode by default, with a sun and moon button on the Transcribe screen to switch to the warm off-white light theme. Colours fade over when you switch.
 - An animated ASCII field behind the record button. Rings drift outward while idle, speed up, warm to the accent and swell with your voice while recording, and a beam sweeps round while transcribing. It holds still when Android's "Remove animations" setting is on.
+- Quiet ASCII art in empty places: an empty History, the end of Settings, About's wordmark, and each onboarding step. It decodes in when it appears.
 - Screens slide in the direction of the tab you pick, and detail screens slide over the one behind it.
 - A floating pill-shaped tab bar at the bottom with Transcribe, History, Model and Settings, so every main screen is one tap away.
 

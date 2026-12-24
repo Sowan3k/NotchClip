@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.annotation.VisibleForTesting
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
@@ -15,6 +16,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +48,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -58,6 +62,7 @@ import app.notchclip.model.ModelDownloadService
 import app.notchclip.model.ModelState
 import app.notchclip.overlay.CapsuleView
 import app.notchclip.ui.SystemAccess
+import app.notchclip.ui.components.AsciiArt
 import app.notchclip.ui.components.ListRow
 import app.notchclip.ui.components.NcIcons
 import app.notchclip.ui.components.Panel
@@ -78,11 +83,12 @@ import kotlin.random.Random
 
 private const val STEPS = 5
 
+/** @param initialStep only for render tests; the app always starts at the first step. */
 @Composable
-fun OnboardingScreen(onDone: () -> Unit) {
+fun OnboardingScreen(onDone: () -> Unit, @VisibleForTesting initialStep: Int = 0) {
     val graph = rememberGraph()
     val ctx = LocalContext.current
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(initialStep) }
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     val active by graph.models.active.collectAsStateWithLifecycle()
@@ -132,6 +138,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     3 -> StepShortcuts(tick)
                     else -> StepTry()
                 }
+                // The space left above the button holds a quiet picture of the step. Each step is new
+                // content here, so its picture decodes in again when the step changes.
+                StepArt(st, Modifier.weight(1f))
             }
         }
 
@@ -293,5 +302,86 @@ private fun StepTry() {
     Panel {
         SwitchRow("Ready mode", settings.readyMode && running, { v -> HomeActions.setReady(ctx, graph, v) },
             subtitle = "Keep NotchClip ready so shortcuts work in any app.", enabled = active != null && SystemAccess.hasMic(ctx))
+    }
+}
+
+/*
+ * ASCII pictures for the empty space under each step. Plain ASCII only, at most 34 columns so they
+ * fit a 360 dp wide phone. They stay in the tertiary ink; the accent marks only the record dot.
+ */
+/** Your voice (a record dot and sound bars) becoming lines of text on a clipboard. */
+private val ClipboardArt = listOf(
+    "                     .--[==]--.",
+    "      |   |          |        |",
+    "    | | | | |        | ------ |",
+    " o  | | | | | | |  > | ---- - |",
+    "    | | | | |        | -----  |",
+    "      |   |          | ---    |",
+    "                     '--------'",
+)
+
+private val ModelArt = listOf(
+    "     | | | | | |     ",
+    "   .-------------.   ",
+    " --|      |      |-- ",
+    " --|    \\ | /    |-- ",
+    " --|     \\|/     |-- ",
+    " --|      '      |-- ",
+    "   '-------------'   ",
+    "     | | | | | |     ",
+)
+
+private val MicArt = listOf(
+    "         .---.         ",
+    "        /:::::\\        ",
+    "   (    |:::::|    )   ",
+    "  ((    |:::::|    ))  ",
+    "   (    \\:::::/    )   ",
+    "      \\  '---'  /      ",
+    "       '-.___.-'       ",
+    "           |           ",
+    "        ---'---        ",
+)
+
+private val ShakeArt = listOf(
+    "         .---------.         ",
+    "    (    |    o    |    )    ",
+    "   ((    |         |    ))   ",
+    "  (((    |         |    )))  ",
+    "   ((    |         |    ))   ",
+    "    (    |         |    )    ",
+    "         |   ---   |         ",
+    "         '---------'         ",
+)
+
+private val AnyAppArt = listOf(
+    ".------------------------------.",
+    "|     ( @  :|||:|:  0:03 )     |",
+    "|                              |",
+    "|            |`.               |",
+    "|            |  >              |",
+    "|            |.'               |",
+    "|                              |",
+)
+
+/** Draws [step]'s picture centred in the space it is given, smaller on short screens, or not at all. */
+@Composable
+private fun StepArt(step: Int, modifier: Modifier = Modifier) {
+    val art = when (step) {
+        0 -> ClipboardArt
+        1 -> ModelArt
+        2 -> MicArt
+        3 -> ShakeArt
+        else -> AnyAppArt
+    }
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val rows = art.size
+        val (font, line) = when {
+            maxHeight >= 16.dp * rows + Space.xxl * 3 -> 13.5.sp to 16.dp
+            maxHeight >= 13.dp * rows + Space.xxl * 2 -> 11.sp to 13.dp
+            maxHeight >= 10.dp * rows + Space.m * 2 -> 8.5.sp to 10.dp
+            else -> return@BoxWithConstraints
+        }
+        AsciiArt(art, fontSize = font, lineHeight = line, accent = setOf('@', 'o'))
     }
 }

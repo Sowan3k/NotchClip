@@ -31,6 +31,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.BuildConfig
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import app.notchclip.ui.components.AsciiWave
+import app.notchclip.ui.components.AsciiArt
 import kotlin.math.roundToInt
 import app.notchclip.core.Retention
 import app.notchclip.core.Accuracy
@@ -93,6 +98,15 @@ fun SettingsScreen(nav: Navigator) {
             val upd by rememberGraph().updates.state.collectAsStateWithLifecycle()
             ListRow("Updates", subtitle = updateSummary(upd, s.autoUpdate), icon = NcIcons.Download, onClick = { go(SettingsSection.UPDATES) }) { Chevron() }
             ListRow("About", subtitle = "Version ${BuildConfig.VERSION_NAME}", icon = NcIcons.Info, onClick = { go(SettingsSection.ABOUT) }) { Chevron() }
+            // A quiet sign-off in the space under the list.
+            Spacer(Modifier.height(Space.huge))
+            AsciiWave(height = 56.dp)
+            Spacer(Modifier.height(Space.m))
+            Text(
+                "NotchClip · speech to clipboard, on this phone",
+                style = Nc.type.caption, color = Nc.colors.inkTertiary,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(Space.xxl))
         }
     }
@@ -404,9 +418,12 @@ private fun ReliabilitySection(s: AppSettings, set: ((AppSettings) -> AppSetting
 private fun AboutSection() {
     val c = Nc.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.page)) {
-        Text("NotchClip ${BuildConfig.VERSION_NAME}", style = Nc.type.heading, color = c.ink)
         Spacer(Modifier.height(Space.s))
-        Text("Speech to clipboard, on device.", style = Nc.type.body, color = c.inkSecondary)
+        AsciiArt(NotchClipWordmark, fontSize = 10.sp, lineHeight = 12.dp, color = c.inkSecondary)
+        Spacer(Modifier.height(Space.l))
+        Text("Version ${BuildConfig.VERSION_NAME}", style = Nc.type.heading, color = c.ink, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Space.xs))
+        Text("Speech to clipboard, on device.", style = Nc.type.body, color = c.inkSecondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         CrashReport()
         Spacer(Modifier.height(Space.xl))
         SectionLabel("Open source")
@@ -421,8 +438,21 @@ private fun AboutSection() {
             Text(a, style = Nc.type.bodyStrong, color = c.ink)
             Text(b, style = Nc.type.caption, color = c.inkSecondary)
         }
+        Spacer(Modifier.height(Space.huge))
+        AsciiWave(height = 56.dp)
+        Spacer(Modifier.height(Space.xxl))
     }
 }
+
+/** "NotchClip" in FIGlet's standard lettering, for the top of About. */
+private val NotchClipWordmark = listOf(
+        " _   _       _       _      ____ _ _",
+        "| \\ | | ___ | |_ ___| |__  / ___| (_)_ __",
+        "|  \\| |/ _ \\| __/ __| '_ \\| |   | | | '_ \\",
+        "| |\\  | (_) | || (__| | | | |___| | | |_) |",
+        "|_| \\_|\\___/ \\__\\___|_| |_|\\____|_|_| .__/",
+        "                                    |_|"
+)
 
 /** Shown only after a crash: lets you copy the error trace to send it, or delete it. */
 @Composable

@@ -14,13 +14,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,10 +57,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +70,7 @@ import app.notchclip.ui.components.LocalBottomBarInset
 import app.notchclip.data.Transcript
 import app.notchclip.ui.Navigator
 import app.notchclip.ui.Route
+import app.notchclip.ui.components.AsciiArt
 import app.notchclip.ui.components.ConfirmDialog
 import app.notchclip.ui.components.Fmt
 import app.notchclip.ui.components.Hairline
@@ -76,6 +84,7 @@ import app.notchclip.ui.theme.Nc
 import app.notchclip.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -110,8 +119,14 @@ fun HistoryScreen(nav: Navigator) {
     var menu by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<List<Long>>(emptyList()) }
 
-    val flow = remember(query, limit) { if (query.isBlank()) graph.history.page(limit) else graph.history.search(query.trim(), limit) }
-    val items by flow.collectAsStateWithLifecycle(null)
+    // Each result carries the query it answers, so the empty state matches the list on screen
+    // (not the text box, which changes before the new result arrives). Null until the first load.
+    val flow = remember(query, limit) {
+        val q = query.trim()
+        (if (q.isEmpty()) graph.history.page(limit) else graph.history.search(q, limit)).map { q to it }
+    }
+    val result by flow.collectAsStateWithLifecycle(null)
+    val items = result?.second
     val total by remember { graph.history.count() }.collectAsStateWithLifecycle(0)
     val selecting = selected.isNotEmpty()
 
@@ -210,8 +225,8 @@ fun HistoryScreen(nav: Navigator) {
 
         val rows = items
         when {
-            rows == null -> Unit
-            rows.isEmpty() -> EmptyState(if (query.isBlank()) "Nothing here yet" else "No matches", if (query.isBlank()) "Transcripts you record appear here. They stay on this phone." else "Try different words.")
+            rows == null -> Unit // Still loading: show nothing rather than a wrong "empty" message.
+            rows.isEmpty() -> HistoryEmpty(searching = result?.first.orEmpty().isNotEmpty(), modifier = Modifier.weight(1f))
             else -> LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Space.huge + LocalBottomBarInset.current)) {
                 items(rows, key = { it.id }) { t ->
                     HistoryRow(
@@ -272,15 +287,60 @@ private fun HistoryRow(t: Transcript, selecting: Boolean, isSelected: Boolean, o
     }
 }
 
+/** No transcripts yet: a voice wave, with a record dot, turning into lines of text on a clipboard. */
+private val EmptyArt = listOf(
+    "                      .--[____]--.",
+    "       |   |          |          |",
+    "     | | | | |        | ---- --- |",
+    "  o  | | | | | | |  > | ------ - |",
+    "     | | | | |        | --- ---- |",
+    "       |   |          | -----    |",
+    "                      '----------'",
+)
+
+/** A search found nothing: a magnifier over an empty lens. */
+private val NoMatchArt = listOf(
+    """  .----.""",
+    """ /      \""",
+    """|        |""",
+    """ \      /""",
+    """  '----'\\""",
+    """         \\""",
+)
+
+/**
+ * Shown once the list has loaded and is empty. It sits in the middle of the free space a person
+ * can see: above the tab bar, or above the keyboard while they type a search.
+ */
 @Composable
-fun EmptyState(title: String, body: String) {
+private fun HistoryEmpty(searching: Boolean, modifier: Modifier = Modifier) {
     val c = Nc.colors
-    Column(Modifier.fillMaxWidth().padding(horizontal = Space.page, vertical = Space.huge), horizontalAlignment = Alignment.CenterHorizontally) {
-        NcIcon(NcIcons.Clipboard, null, tint = c.inkTertiary, size = IconSize.l)
-        Spacer(Modifier.height(Space.m))
-        Text(title, style = Nc.type.heading, color = c.ink)
-        Spacer(Modifier.height(Space.xs))
-        Text(body, style = Nc.type.caption, color = c.inkSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val density = LocalDensity.current
+    val keyboard = with(density) { (WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0).toDp() }
+    BoxWithConstraints(modifier.fillMaxWidth().padding(bottom = maxOf(LocalBottomBarInset.current, keyboard))) {
+        // On a short window (landscape with the keyboard up) the words matter more than the picture.
+        val showArt = maxHeight >= if (searching) 200.dp else 240.dp
+        Column(Modifier.fillMaxSize().padding(horizontal = Space.page), horizontalAlignment = Alignment.CenterHorizontally) {
+            // A little above the middle reads as centred.
+            Spacer(Modifier.weight(0.44f))
+            if (showArt) {
+                // Keyed so switching between the two pictures decodes the new one in.
+                key(searching) {
+                    if (searching) AsciiArt(NoMatchArt) else AsciiArt(EmptyArt, accent = setOf('o'))
+                }
+                Spacer(Modifier.height(Space.xxl))
+            }
+            Text(
+                if (searching) "No matches" else "Nothing here yet",
+                style = Nc.type.heading, color = c.ink, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                if (searching) "Try different words." else "Transcripts you record appear here. They stay on this phone.",
+                style = Nc.type.caption, color = c.inkSecondary, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.weight(0.56f))
+        }
     }
 }
 

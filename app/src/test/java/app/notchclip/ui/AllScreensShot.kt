@@ -30,11 +30,11 @@ import org.robolectric.annotation.GraphicsMode
 class AllScreensShot {
     @get:Rule val compose = createComposeRule()
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    private fun shot(name: String, theme: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
         assumeTrue(System.getenv("NC_SCREENSHOTS") != null)
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            NotchClipTheme(ThemeMode.DARK) { Box(Modifier.fillMaxSize().background(Nc.colors.background)) { content() } }
+            NotchClipTheme(theme) { Box(Modifier.fillMaxSize().background(Nc.colors.background)) { content() } }
         }
         compose.mainClock.advanceTimeBy(2000)
         compose.onRoot().captureRoboImage("build/screenshots/screen-$name.png")
@@ -44,6 +44,10 @@ class AllScreensShot {
     @Test fun models() = shot("models") { app.notchclip.ui.screens.ModelsScreen(onBack = null) }
     @Test fun settings() = shot("settings") { app.notchclip.ui.screens.SettingsScreen(Navigator(Route.Settings)) }
     @Test fun onboarding() = shot("onboarding") { app.notchclip.ui.screens.OnboardingScreen(onDone = {}) }
+    @Test fun aboutLight() = shot("about-light", ThemeMode.LIGHT) { app.notchclip.ui.screens.SettingsSectionScreen(SettingsSection.ABOUT, Navigator(Route.Settings)) }
+    @Test fun settingsLight() = shot("settings-light", ThemeMode.LIGHT) { app.notchclip.ui.screens.SettingsScreen(Navigator(Route.Settings)) }
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Test fun settingsSmall() = shot("settings-small") { app.notchclip.ui.screens.SettingsScreen(Navigator(Route.Settings)) }
     @Test fun about() = shot("about") { app.notchclip.ui.screens.SettingsSectionScreen(SettingsSection.ABOUT, Navigator(Route.Settings)) }
     @Test fun historyPrivacyOn() {
         val nc = androidx.test.core.app.ApplicationProvider.getApplicationContext<NotchClipApp>()
